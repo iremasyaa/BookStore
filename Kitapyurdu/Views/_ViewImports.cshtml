@@ -1,0 +1,19 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * GLOBAL GÖRÜNÜM AYARLARI (_ViewImports.cshtml) - DRY PRENSİBİ
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu dosya,mühendislikte "Don't Repeat Yourself" (Kendini Tekrar Etme) prensibinin 
+ * MVC mimarisindeki uygulamasıdır.
+
+ * * 1. MERKEZİ NAMESPACE YÖNETİMİ:
+ * `Kitapyurdu.Models` kütüphanesini burada tanımlayarak, yüzlerce View dosyasının her birinde 
+ * tekrar tekrar `@using` satırı yazmaktan kurtulduk.
+ *
+ * 2. TAG HELPER AKTİVASYONU:
+ * `asp-controller`, `asp-action` gibi sunucu taraflı HTML yardımcılarını (Tag Helpers) 
+ * tüm projede aktif hale getirdik.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+@using Kitapyurdu
+@using Kitapyurdu.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+

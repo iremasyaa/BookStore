@@ -1,0 +1,122 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * YÖNETİCİ GİRİŞ ARAYÜZÜ (LOGIN) - GÜVENLİK KAPISI VE OTORİTE
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüzü, sıradan bir kullanıcı girişinden ayırmak ve yöneticiye "Burası kokpit" hissini vermek için tasarladım.
+ * Tasarım ve teknik kararlarımın arkasındaki psikoloji şudur:
+
+ * * * 1. ODAKLANMA VE İZOLASYON (Layout = null):
+ * Admin girişi, sistemin en kritik kapısıdır. Bu sayfada navigasyon bar, footer veya reklamlar olmamalı. 
+ * Dikkati dağıtacak her şeyi sildim (Layout'u null yaptım). Tek bir amaç var: Güvenli giriş yapmak.
+
+ * * * 2. RENK PSİKOLOJİSİ (Dark Mode & Turuncu):
+ * Arka planı siyah (#000) yaparak "Ciddiyet" ve "Gece Modu" konforu sağladım. 
+ * Kitapyurdu'nun kurumsal turuncusu (#ff6000) ile önemli butonları vurgulayarak, yöneticinin gözünü 
+ * doğrudan aksiyona (Giriş Yap) yönlendiriyorum.
+
+ * * * 3. ERGONOMİ:
+ * Input gruplarındaki ikonlar (zarf, kilit) kullanıcının ne yazacağını okumadan anlamasını sağlar.
+ * Hata mesajlarını (Alert) en alta değil, butondan hemen sonraya koydum ki gözden kaçmasın.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <title>Yönetici Girişi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #000;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .login-card {
+            background-color: #111;
+            width: 400px;
+            padding: 40px;
+            border: 1px solid #333;
+            border-top: 5px solid #ff6000;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(255, 96, 0, 0.1);
+        }
+
+        .form-control {
+            background-color: #222;
+            border: 1px solid #333;
+            color: white;
+        }
+
+            .form-control:focus {
+                background-color: #222;
+                color: white;
+                border-color: #ff6000;
+                box-shadow: 0 0 5px rgba(255, 96, 0, 0.5);
+            }
+
+        .btn-admin {
+            background-color: #ff6000;
+            color: white;
+            font-weight: bold;
+            border: none;
+            transition: 0.3s;
+        }
+
+            .btn-admin:hover {
+                background-color: #e55600;
+            }
+
+        .text-turuncu {
+            color: #ff6000;
+        }
+
+        ::placeholder {
+            color: #666 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card text-center">
+        <i class="fa fa-user-shield fa-4x text-turuncu mb-3"></i>
+        <h3 class="text-white fw-bold mb-1">Yönetici Paneli</h3>
+        <p class="text-secondary small mb-4">Yetkili hesap girişi</p>
+
+        <form action="/Account/Login" method="post">
+            <div class="mb-3 text-start">
+                <label class="text-secondary small">Admin E-Posta</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-dark border-secondary text-secondary"><i class="fa fa-envelope"></i></span>
+                    <input type="email" name="email" class="form-control" placeholder="admin@kitapyurdu.com" required>
+                </div>
+            </div>
+            <div class="mb-4 text-start">
+                <label class="text-secondary small">Şifre</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-dark border-secondary text-secondary"><i class="fa fa-lock"></i></span>
+                    <input type="password" name="sifre" class="form-control" placeholder="******" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-admin w-100 py-2 mb-3">GÜVENLİ GİRİŞ</button>
+
+            @if (ViewBag.Hata != null)
+            {
+                <div class="alert alert-danger py-2 small bg-dark border-danger text-danger">
+                    <i class="fa fa-exclamation-circle me-1"></i> @ViewBag.Hata
+                </div>
+            }
+
+            <a href="/Home/Index" class="text-secondary small text-decoration-none"><i class="fa fa-arrow-left me-1"></i>Siteye Dön</a>
+        </form>
+    </div>
+</body>
+</html>

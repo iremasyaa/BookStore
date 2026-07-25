@@ -1,0 +1,221 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * KİTAP LİSTELEME VE FİLTRELEME - GELENEKSEL GET YÖNTEMİ
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, kullanıcının ürünleri filtrelemesi için "Form Submit" yöntemini kullanır.
+ * Tasarımın arkasındaki teknik strateji şudur:
+ *
+ * 1. URL DOSTU FİLTRELEME (SEO FRIENDLY):
+ * Form `method="get"` kullandığı için, seçilen her filtre URL'e yansır.
+ * (Örn: /Kitap/Index?kategoriId=5&yazarId=2).
+ * Bu sayede kullanıcı, filtrelediği sayfanın linkini kopyalayıp arkadaşına gönderebilir.
+ *
+ * 2. DURUM KORUMA (STATE PRESERVATION):
+ * Sayfa yenilendiğinde (Postback), kullanıcının seçtiği filtrelerin sıfırlanmaması gerekir.
+ * Kodun içindeki `ViewBag.SeciliKategori == kat.KategoriId ? "selected" : ""` satırı,
+ * sunucudan gelen veriyi dropdown'da tekrar seçili hale getirerek kullanıcı deneyimini korur.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+
+@model List<Kitapyurdu.Models.Kitaplar>
+@{
+    ViewData["Title"] = "Kitaplar";
+}
+
+<style>
+    /* Modern Filtre Kartı */
+    .filter-card {
+        background: white;
+        border: 1px solid #ff6000;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(255, 96, 0, 0.05);
+    }
+
+    .filter-title {
+        color: #ff6000;
+        font-weight: bold;
+        border-bottom: 2px solid #ff6000;
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+        text-transform: uppercase;
+        font-size: 14px;
+    }
+
+    .form-label {
+        font-size: 12px;
+        font-weight: bold;
+        color: #555;
+    }
+
+    .form-select, .form-control {
+        font-size: 13px;
+        border-radius: 4px;
+        border: 1px solid #ddd;
+    }
+
+        .form-select:focus, .form-control:focus {
+            border-color: #ff6000;
+            box-shadow: 0 0 5px rgba(255, 96, 0, 0.2);
+        }
+
+    .btn-filtre {
+        background: #ff6000;
+        color: white;
+        width: 100%;
+        font-weight: bold;
+        border: none;
+        padding: 10px;
+        border-radius: 5px;
+        transition: 0.3s;
+    }
+
+        .btn-filtre:hover {
+            background: #e55600;
+        }
+
+    /* Kitap Kartı */
+    .kitap-card {
+        border: 1px solid #e0e0e0;
+        border-radius: 5px;
+        padding: 10px;
+        background: white;
+        height: 100%;
+        text-align: center;
+        position: relative;
+        transition: 0.3s;
+    }
+
+        .kitap-card:hover {
+            border-color: #ff6000;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+    .fiyat {
+        color: #ff6000;
+        font-size: 18px;
+        font-weight: bold;
+        margin-top: 5px;
+    }
+
+    .fav-heart {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        color: #ccc;
+        cursor: pointer;
+    }
+
+        .fav-heart:hover {
+            color: #ff6000;
+        }
+</style>
+
+<div class="container mt-4">
+    <div class="row">
+
+        <div class="col-md-3">
+            <div class="filter-card">
+                <div class="filter-title"><i class="fa fa-filter"></i> Detaylı Arama</div>
+
+                <form action="/Kitap/Index" method="get">
+                    <input type="hidden" name="siralama" value="@ViewBag.Siralama" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Kitap Adı Ara</label>
+                        <input type="text" name="aranacakKelime" class="form-control" value="@ViewBag.Aranan" placeholder="Örn: Sefiller">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Kategori</label>
+                        <select name="kategoriId" class="form-select">
+                            <option value="">Tümü</option>
+                            @foreach (var kat in ViewBag.Kategoriler as List<Kitapyurdu.Models.Kategoriler>)
+                            {
+                                <!option value="@kat.KategoriId" @(ViewBag.SeciliKategori == kat.KategoriId ? "selected" : "")>@kat.KategoriAdi</!option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Yazar</label>
+                        <select name="yazarId" class="form-select">
+                            <option value="">Tümü</option>
+                            @foreach (var yaz in ViewBag.Yazarlar as List<Kitapyurdu.Models.Yazarlar>)
+                            {
+                                <!option value="@yaz.YazarId" @(ViewBag.SeciliYazar == yaz.YazarId ? "selected" : "")>@yaz.AdSoyad</!option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Yayınevi</label>
+                        <select name="yayineviId" class="form-select">
+                            <option value="">Tümü</option>
+                            @foreach (var yay in ViewBag.Yayinevleri as List<Kitapyurdu.Models.Yayinevleri>)
+                            {
+                                <!option value="@yay.YayineviId" @(ViewBag.SeciliYayinevi == yay.YayineviId ? "selected" : "")>@yay.YayineviAdi</!option>
+                            }
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn-filtre">FİLTRELE</button>
+
+                    <a href="/Kitap/Index" class="btn btn-sm btn-light w-100 mt-2 text-muted border">Temizle</a>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                <h5 class="m-0 text-secondary">
+                    Sonuçlar <small class="text-warning">@ViewBag.LimitMesaji</small>
+                    <span class="badge bg-secondary ms-2">@Model.Count Adet</span>
+                </h5>
+
+                <form action="/Kitap/Index" method="get" class="d-flex align-items-center">
+                    <input type="hidden" name="kategoriId" value="@ViewBag.SeciliKategori" />
+                    <select name="siralama" class="form-select form-select-sm" style="width:160px;" onchange="this.form.submit()">
+                        <!option value="" @(ViewBag.Siralama == null ? "selected" : "")>Önerilen</!option>
+                        <!option value="fiyat_artan" @(ViewBag.Siralama == "fiyat_artan" ? "selected" : "")>En Düşük Fiyat</!option>
+                        <!option value="fiyat_azalan" @(ViewBag.Siralama == "fiyat_azalan" ? "selected" : "")>En Yüksek Fiyat</!option>
+                        <!option value="yeni" @(ViewBag.Siralama == "yeni" ? "selected" : "")>Yeni Eklenenler</!option>
+                    </select>
+                </form>
+            </div>
+
+            @if (Model.Count == 0)
+            {
+                <div class="alert alert-warning text-center">Aradığınız kriterlere uygun kitap bulunamadı.</div>
+            }
+            else
+            {
+                <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
+                    @foreach (var kitap in Model)
+                    {
+                        <div class="col">
+                            <div class="kitap-card">
+                                <i class="fa fa-heart fav-heart"></i>
+                                @if (!string.IsNullOrEmpty(kitap.ResimYolu))
+                                {
+                                    @if (!string.IsNullOrEmpty(kitap.ResimYolu))
+                                    {
+                                        <img src="/img/@kitap.ResimYolu" style="height:150px; object-fit:contain;" class="mb-2" />
+                                    }
+                                }
+                                else
+                                {
+                                    <div style="height:150px; background:#f9f9f9; display:flex; align-items:center; justify-content:center; color:#ff6000; font-weight:bold; margin-bottom:10px;">@kitap.KitapAdi</div>
+                                }
+                                <div class="text-truncate fw-bold text-dark small">@kitap.KitapAdi</div>
+                                <div class="small text-secondary text-truncate">@kitap.Yazar?.AdSoyad</div>
+                                <div class="fiyat">@kitap.Fiyat ₺</div>
+                                <a href="/Kitap/Detay/@kitap.KitapId" class="btn btn-sm btn-outline-secondary w-100 mt-2">İNCELE</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,68 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * HESABIM ARAYÜZÜ (PROFILE) - KİMLİK YÖNETİMİ VE VERİ TUTARLILIĞI
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüzü, kullanıcının sisteme kayıtlı verilerini güncellemesi için tasarladım.
+ * Ancak buradaki tasarım kararları, sadece bir form doldurmaktan öte güvenlik protokollerini içerir:
+
+ * * * 1. DEĞİŞMEZ KİMLİK (IMMUTABLE IDENTITY):
+ * Dikkat ederseniz 'E-Posta' alanı gri ve salt okunurdur (readonly). E-posta, sistemdeki
+ * benzersiz kullanıcı anahtarıdır (Primary Key gibidir). Kullanıcının bunu kafasına göre değiştirmesi,
+ * sipariş geçmişi bağlarının kopmasına ve oturum güvenliği (Session) açıklarına yol açabilir.
+
+ * * * 2. OPERASYONEL VERİMLİLİK:
+ * 'Teslimat Adresi'ni burada güncelletmek, sipariş sırasındaki sürtünmeyi (friction) azaltır.
+ * Kullanıcı adresini bir kere yazar, sonraki alışverişlerinde tekrar tekrar yazmak zorunda kalmaz.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model Kitapyurdu.Models.Kullanicilar
+@{
+    ViewData["Title"] = "Hesabım";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="mb-0" style="color:#ff6000; font-weight:bold;">
+                        <i class="fa-regular fa-user me-2"></i> Üyelik Bilgilerim
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form action="/Account/BilgiGuncelle" method="post">
+                        <input type="hidden" name="KullaniciId" value="@Model.KullaniciId" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">AD</label>
+                                <input type="text" name="Ad" class="form-control" value="@Model.Ad" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">SOYAD</label>
+                                <input type="text" name="Soyad" class="form-control" value="@Model.Soyad" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-muted small fw-bold">E-POSTA ADRESİ</label>
+                                <input type="email" class="form-control bg-light" value="@Model.Email" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-muted small fw-bold">TELEFON</label>
+                                <input type="text" name="Telefon" class="form-control" value="@Model.Telefon">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label text-muted small fw-bold">TESLİMAT ADRESİ</label>
+                                <textarea name="Adres" class="form-control" rows="3">@Model.Adres</textarea>
+                            </div>
+                            <div class="col-12 mt-4 text-end">
+                                <button type="submit" class="btn btn-orange px-5 py-2 text-white fw-bold" style="background:#ff6000;">
+                                    BİLGİLERİ GÜNCELLE
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

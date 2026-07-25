@@ -1,0 +1,74 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * KATEGORİ YÖNETİMİ - HİBRİT FORM VE TEK EKRAN STRATEJİSİ
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfada, klasik "Listele -> Detaya Git -> Düzenle" döngüsünü kırarak "Tek Ekranda Yönetim" mantığını uyguladım.
+ * Tasarımın arkasındaki verimlilik ve kod tasarrufu şudur:
+
+ * * * 1. EKRAN BÖLÜMLEME (SPLIT VIEW):
+ * Ekranı 8'e 4 (Col-8 / Col-4) böldüm. Sol tarafta mevcut listeyi görürken, sağ tarafta işlem yapabilirsiniz.
+ * Bu sayede yönetici, "Ben bu kategoriyi ekleyeceğim ama zaten var mıydı?" diye kontrol etmek için sayfa değiştirmez.
+
+ * * * 2. POLİMORFİK FORM YAPISI (JS MANIPULATION):
+ * Dikkat ederseniz proje genelinde "Ekle" ve "Düzenle" sayfaları ayrıdır. Ancak burada basit bir veri olduğu için;
+ * yazdığım JavaScript kodu (kategoriDoldur) sayesinde sağdaki "Ekleme Formu" anında "Güncelleme Formu"na dönüşür.
+ * Formun Action adresi, buton rengi ve başlığı canlı olarak değişir. Bu, sunucu maliyetini azaltır.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.Kategoriler>
+@{
+    Layout = "~/Views/Shared/AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8">
+            <h2 class="text-white mb-4"><i class="fa fa-tags text-turuncu me-2"></i> Kategori Yönetimi</h2>
+            <div class="table-responsive bg-dark p-3 rounded border border-secondary shadow">
+                <table class="table table-dark table-hover align-middle">
+                    <thead class="text-turuncu border-bottom border-turuncu">
+                        <tr>
+                            <th>Kategori Adı</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-white-50">
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-white fw-bold">@item.KategoriAdi</td>
+                                <td class="text-end">
+                                    <a href="/Admin/KategoriSil/@item.KategoriId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Silinsin mi?')"><i class="fa fa-trash"></i></a>
+                                    <button class="btn btn-sm btn-outline-warning" onclick="kategoriDoldur('@item.KategoriId', '@item.KategoriAdi')"><i class="fa fa-edit"></i></button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-dark text-white border-turuncu p-3 shadow">
+                <h4 id="formBaslik">Yeni Kategori Ekle</h4>
+                <form id="kategoriForm" action="/Admin/KategoriEkle" method="post">
+                    <input type="hidden" name="KategoriId" id="txtKategoriId" value="0" />
+                    <div class="mb-3">
+                        <label class="text-turuncu small fw-bold">Kategori Adı</label>
+                        <input type="text" name="KategoriAdi" id="txtKategoriAdi" class="form-control bg-secondary text-white border-0" required />
+                    </div>
+                    <button type="submit" id="btnKaydet" class="btn btn-warning w-100 fw-bold">KAYDET</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function kategoriDoldur(id, ad) {
+        document.getElementById('txtKategoriId').value = id;
+        document.getElementById('txtKategoriAdi').value = ad;
+        document.getElementById('formBaslik').innerText = "Kategoriyi Düzenle";
+        document.getElementById('btnKaydet').innerText = "GÜNCELLE";
+        document.getElementById('kategoriForm').action = "/Admin/KategoriGuncelle";
+    }
+</script>

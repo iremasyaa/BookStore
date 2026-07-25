@@ -1,0 +1,98 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * YÖNETİCİ KOKPİTİ (DASHBOARD) - SİSTEMİN GENEL DURUMU
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, yönetici sisteme giriş yaptığında karşısına çıkan ana ekrandır.
+ * Tasarımda şu iki temel mantığı uyguladım:
+ *
+ * 1. BÜYÜK RESMİ GÖRMEK:
+ * Yönetici detaylarda boğulmadan önce şirketin genel sağlığını bilmelidir.
+ * "İşler nasıl gidiyor?" sorusuna cevap vermek için sadece en önemli 4 rakamı (Kitap, Üye, Sipariş, Yorum)
+ * büyük puntolarla öne çıkardım.
+ *
+ * 2. GÖZ YORMAYAN TASARIM (DARK MODE):
+ * Yöneticiler bu ekrana gün boyu bakabilirler. Beyaz ekran gözü çabuk yorar ayrıca admin tasarımı farklı olsun istedim.
+ * Bu yüzden arka planı siyah (#111), dikkat çekmesi gereken rakamları ise turuncu (#ff6000) yaptım.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+
+@{
+    Layout = "~/Views/Shared/AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-white">Sistem Özeti</h2>
+        <span class="badge bg-dark border border-turuncu p-2 text-turuncu">Canlı Veri Paneli</span>
+    </div>
+
+    <div class="row">
+        @* Toplam Kitap *@
+        <div class="col-md-3 mb-4">
+            <div class="card-stats p-4 shadow" style="background: #111; border: 1px solid #333; border-left: 5px solid #ff6000;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="text-turuncu fw-bold mb-0">@ViewBag.KitapSayisi</h1>
+                        <p class="text-white-50 mb-0">Toplam Kitap</p>
+                    </div>
+
+                    <i class="fa fa-book fa-3x text-secondary" style="opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+
+        @* Kayıtlı Üye *@
+        <div class="col-md-3 mb-4">
+            <div class="card-stats p-4 shadow" style="background: #111; border: 1px solid #333; border-left: 5px solid #ff6000;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="text-turuncu fw-bold mb-0">@ViewBag.UyeSayisi</h1>
+                        <p class="text-white-50 mb-0">Kayıtlı Üye</p>
+                    </div>
+                    <i class="fa fa-users fa-3x text-secondary" style="opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+
+        @* Siparişler *@
+        <div class="col-md-3 mb-4">
+            <div class="card-stats p-4 shadow" style="background: #111; border: 1px solid #333; border-left: 5px solid #ff6000;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="text-turuncu fw-bold mb-0">@ViewBag.SiparisSayisi</h1>
+                        <p class="text-white-50 mb-0">Siparişler</p>
+                    </div>
+                    <i class="fa fa-shopping-cart fa-3x text-secondary" style="opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+
+        @* Yeni Yorumlar *@
+        <div class="col-md-3 mb-4">
+            <div class="card-stats p-4 shadow" style="background: #111; border: 1px solid #333; border-left: 5px solid #ff6000;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="text-turuncu fw-bold mb-0">@ViewBag.YorumSayisi</h1>
+                        <p class="text-white-50 mb-0">Yeni Yorumlar</p>
+                    </div>
+                    <i class="fa fa-comments fa-3x text-secondary" style="opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .border-turuncu {
+        border-color: #ff6000 !important;
+    }
+
+    .card-stats:hover {
+        background: #1a1a1a !important;
+        border-color: #444 !important;
+    }
+        .card-stats:hover i {
+            opacity: 0.8 !important;
+            transition: 0.3s;
+        }
+</style>

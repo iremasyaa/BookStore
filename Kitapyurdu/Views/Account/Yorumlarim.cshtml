@@ -1,0 +1,302 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * YORUMLARIM ARAYÜZÜ (REVIEWS) - ETKİLEŞİM YÖNETİMİ VE DENETİM DÖNGÜSÜ
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüzü, kullanıcının sisteme kattığı değeri (içeriği) yönetmesi için tasarladım.
+ * Buradaki teknik ve güvenlik mimarisi şu kritik kararlara dayanır:
+
+ * * * 1. YERİNDE DÜZENLEME (IN-PLACE EDITING - AJAX):
+ * Kullanıcı bir harf hatasını düzeltmek için başka bir sayfaya gidip gelmemeli.
+ * Bu yüzden jQuery/AJAX ve Modal mimarisi kullandım. Bu, sayfa yenilenmeden (Postback olmadan)
+ * veri akışını sağlar ve kullanıcı deneyimini (UX) hızlandırır.
+
+ * * * 2. GÜVENLİK RESETLEMESİ (RE-MODERATION):
+ * Kodun ve Modal'ın içindeki mantığa dikkat edin: Kullanıcı yorumunu düzenlediği an,
+ * yorumun "Onay" durumu otomatik olarak düşer. Bu, kötü niyetli bir kullanıcının önce masum 
+ * bir yorum yazıp onaylattıktan sonra içeriği reklam veya küfürle değiştirmesini (Trojan Horse) engeller.
+
+ * * * 3. GÖRSEL PUANLAMA SİSTEMİ:
+ * Puanları rakamla (4/5) yazmak yerine, dinamik CSS sınıfları (star-yellow) ile görselleştirdim. 
+ * İnsan beyni görselleri metinden 60.000 kat daha hızlı işler.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+
+@model List<Kitapyurdu.Models.Yorumlar>
+
+<style>
+    /* --- KURUMSAL RENK PALETİ --- */
+    :root {
+        --ky-turuncu: #ff6000;
+        --ky-gri: #f4f4f4;
+        --ky-metin: #333;
+    }
+
+    body {
+        background-color: #fff;
+        color: var(--ky-metin);
+    }
+
+    /* --- TABLO STİLLERİ --- */
+    .yorum-container {
+        margin-top: 30px;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .table-ky {
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+
+        .table-ky thead th {
+            background-color: var(--ky-turuncu);
+            color: #fff;
+            border: none;
+            padding: 15px;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+
+        .table-ky tbody tr {
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: 0.3s;
+        }
+
+            .table-ky tbody tr:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            }
+
+        .table-ky td {
+            padding: 15px;
+            vertical-align: middle;
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+        }
+
+    /* --- BUTON VE ROZETLER --- */
+    .btn-ky-edit {
+        color: var(--ky-turuncu);
+        border: 1px solid var(--ky-turuncu);
+        background: #fff;
+        font-weight: bold;
+    }
+
+        .btn-ky-edit:hover {
+            background: var(--ky-turuncu);
+            color: #fff;
+        }
+
+    .btn-ky-delete {
+        color: #d9534f;
+        border: 1px solid #d9534f;
+        background: #fff;
+    }
+
+        .btn-ky-delete:hover {
+            background: #d9534f;
+            color: #fff;
+        }
+
+    .badge-onay {
+        background-color: #ffc107;
+        color: #000;
+        border-radius: 4px;
+        padding: 5px 10px;
+    }
+
+    .badge-yayin {
+        background-color: #28a745;
+        color: #fff;
+        border-radius: 4px;
+        padding: 5px 10px;
+    }
+
+    /* --- YILDIZLAR (SARI) --- */
+    .star-yellow {
+        color: #ffca00 !important;
+        font-size: 16px;
+    }
+
+    .star-gray {
+        color: #ddd !important;
+        font-size: 16px;
+    }
+
+    /* --- MODAL TASARIMI --- */
+    .modal-ky .modal-header {
+        background-color: var(--ky-turuncu);
+        color: #fff;
+    }
+
+    .modal-ky .btn-save {
+        background-color: var(--ky-turuncu);
+        color: #fff;
+        border: none;
+        padding: 10px 25px;
+        font-weight: bold;
+    }
+
+        .modal-ky .btn-save:hover {
+            background-color: #e55600;
+        }
+
+    .star-edit {
+        font-size: 28px;
+        cursor: pointer;
+        color: #ddd;
+        transition: 0.2s;
+    }
+
+        .star-edit.selected {
+            color: #ffca00;
+        }
+</style>
+
+<div class="container yorum-container">
+    <h3 class="mb-4" style="color: var(--ky-turuncu); font-weight: bold;">
+        <i class="fa fa-comments"></i> Yorumlarım
+    </h3>
+
+    @if (Model.Any())
+    {
+        <table class="table table-ky">
+            <thead>
+                <tr>
+                    <th>Kitap Bilgisi</th>
+                    <th class="text-center">Değerlendirme</th>
+                    <th>Yorumunuz</th>
+                    <th>Tarih</th>
+                    <th>Durum</th>
+                    <th class="text-center">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var yorum in Model)
+                {
+                    <tr>
+                        <td style="width: 200px;"><strong>@yorum.Kitap?.KitapAdi</strong></td>
+                        <td class="text-center" style="width: 150px;">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <i class="fa fa-star @(i <= yorum.Puan ? "star-yellow" : "star-gray")"></i>
+                            }
+                        </td>
+                        <td class="text-muted">@yorum.YorumMetni</td>
+                        <td style="width: 120px;">@(((DateTime)yorum.Tarih).ToString("dd.MM.yyyy"))</td>
+                        <td style="width: 120px;">
+                            @if (yorum.OnayDurumu == true)
+                            {
+                                <span class="badge-yayin small">Yayında</span>
+                            }
+                            else
+                            {
+                                <span class="badge-onay small">Onay Bekliyor</span>
+                            }
+                        </td>
+                        <td class="text-center" style="width: 180px;">
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-ky-edit me-2" onclick="duzenleModaliAc(@yorum.YorumId)">
+                                    <i class="fa fa-pencil"></i> Düzenle
+                                </button>
+                                <a href="/Account/YorumSil/@yorum.YorumId" class="btn btn-sm btn-ky-delete" onclick="return confirm('Bu yorumu silmek istediğinize emin misiniz?')">
+                                    <i class="fa fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="alert shadow-sm" style="border-left: 5px solid var(--ky-turuncu); background: #fff;">
+            <i class="fa fa-info-circle text-turuncu me-2"></i>Henüz bir yorum yapmamışsınız.
+        </div>
+    }
+</div>
+
+<div class="modal fade modal-ky" id="duzenleModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Yorumu Düzenle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="editYorumId" />
+
+                <div class="mb-4 text-center">
+                    <label class="d-block fw-bold mb-2">Puanınızı Güncelleyin</label>
+                    <div id="editStars">
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            <i class="fa fa-star star-edit" data-value="@i"></i>
+                        }
+                        <input type="hidden" id="editPuanValue" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="fw-bold mb-2">Yorumunuz</label>
+                    <textarea id="editYorumMetni" class="form-control" rows="5" style="border-radius: 8px; resize: none;"></textarea>
+                </div>
+
+                <p class="text-muted small">
+                    <i class="fa fa-info-circle me-1"></i> Düzenleme yaptıktan sonra yorumunuz güvenlik gereği tekrar admin onayına düşecektir.
+                </p>
+            </div>
+            <div class="modal-footer border-0 bg-light">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">İptal</button>
+                <button type="button" class="btn btn-save shadow" onclick="yorumKaydet()">Değişiklikleri Kaydet</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    function duzenleModaliAc(id) {
+        $.get("/Account/YorumDetayGetir/" + id, function(data) {
+            $("#editYorumId").val(data.yorumId);
+            $("#editYorumMetni").val(data.yorumMetni);
+            updateStars(data.puan);
+            $("#duzenleModal").modal("show");
+        });
+    }
+
+    $(document).on("click", ".star-edit", function() {
+        var val = $(this).data("value");
+        updateStars(val);
+    });
+
+    function updateStars(val) {
+        $("#editPuanValue").val(val);
+        $(".star-edit").each(function() {
+            if ($(this).data("value") <= val) {
+                $(this).addClass("selected fa-solid").removeClass("fa-regular");
+                $(this).css("color", "#ffca00");
+            } else {
+                $(this).removeClass("selected fa-solid").addClass("fa-regular");
+                $(this).css("color", "#ddd");
+            }
+        });
+    }
+
+    function yorumKaydet() {
+        var data = {
+            YorumId: $("#editYorumId").val(),
+            YeniMetin: $("#editYorumMetni").val(),
+            YeniPuan: $("#editPuanValue").val()
+        };
+
+        $.post("/Account/YorumGuncelle", data, function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert("Güncelleme sırasında bir hata oluştu.");
+            }
+        });
+    }
+</script>

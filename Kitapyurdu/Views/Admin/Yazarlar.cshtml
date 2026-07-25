@@ -1,0 +1,141 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * YAZAR YÖNETİMİ - GÖRSEL KİMLİK VE HATA TOLERANSI
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüz, teknik olarak bir CRUD (Ekle/Sil/Güncelle) ekranı olsa da, tasarım detaylarında 
+ * "Kullanıcı Deneyimi" (UX) odaklı şu kritik kararları içerir:
+ *
+ * 1. GÖRSEL HATA YÖNETİMİ (FAULT TOLERANCE):
+ * Yazar resimleri harici kaynaklardan veya dosya sisteminden gelir ve her zaman risklidir (silinmiş olabilir).
+ * `onerror` olayını kullanarak, resmi yüklenemeyen yazarlar için otomatik olarak varsayılan bir görsel 
+ * devreye girer. Bu, arayüzün "kırık resim ikonu" ile amatör görünmesini engeller.
+ *
+ * 2. SABİT FORM (STICKY UX):
+ * Yazar listesi binlerce kayıt içerebilir ve sayfa çok uzayabilir.
+ * `sticky-top` sınıfını kullanarak, yönetici listenin en altına inse bile "Ekleme Formu"nun 
+ * ekranın sağ üst köşesinde sabit kalmasını sağladım. Böylece işlem yapmak için tekrar yukarı scroll 
+ * etmesine gerek kalmaz.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.Yazarlar>
+@{
+    Layout = "~/Views/Shared/AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8">
+            <h2 class="text-white mb-4"><i class="fa fa-user-edit text-turuncu me-2"></i> Yazar Yönetimi</h2>
+            <div class="table-responsive bg-dark p-3 rounded border border-secondary shadow">
+                <table class="table table-dark table-hover mb-0">
+                    <thead class="text-turuncu border-bottom border-turuncu">
+                        <tr>
+                            <th>Resim</th>
+                            <th>Ad Soyad</th>
+                            <th>Cinsiyet</th>
+                            <th>Uyruk</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-white-50">
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <img src="@(string.IsNullOrEmpty(item.YazarResimYolu) ? "/img/yazarlar/default.png" : item.YazarResimYolu)"
+                                         style="width:50px; height:50px; border-radius:50%; object-fit:cover;"
+                                         alt="@item.AdSoyad"
+                                         onerror="this.onerror=null;this.src='https://placehold.co/50x50?text=Yok'" />
+                                </td>
+                                <td class="text-white fw-bold">@item.AdSoyad</td>
+                                <td>@item.Cinsiyet</td>
+                                <td>@item.Uyruk</td>
+                                <td class="text-end">
+                                    <a href="/Admin/YazarSil/@item.YazarId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bu yazarı silmek istediğine emin misin?')">
+                                        <i class="fa fa-trash"></i>
+                                    </a>
+                                    @* GÜNCELLEME BUTONU *@
+                                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="yazarDoldur('@item.YazarId', '@item.AdSoyad', '@item.Cinsiyet', '@item.Uyruk')">
+                                        <i class="fa fa-edit"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="bg-dark p-4 rounded border border-secondary shadow sticky-top" style="top: 20px;">
+                <h4 id="formBaslik" class="text-white mb-3 border-bottom border-secondary pb-2">Yeni Yazar Ekle</h4>
+                <form id="yazarForm" action="/Admin/YazarEkle" method="post" enctype="multipart/form-data">
+
+                    @* GİZLİ ID ALANI *@
+                    <input type="hidden" name="YazarId" id="txtYazarId" value="0" />
+
+                    <div class="mb-3">
+                        <label class="text-white-50 small mb-1">Ad Soyad</label>
+                        <input type="text" name="AdSoyad" id="txtAdSoyad" class="form-control bg-dark text-white border-secondary" required placeholder="Örn: Victor Hugo" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-white-50 small mb-1">Yazar Resmi</label>
+                        <input type="file" name="YazarResimYolu" class="form-control bg-dark text-white border-secondary" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-white-50 small mb-1">Cinsiyet</label>
+                        <select name="Cinsiyet" id="ddlCinsiyet" class="form-select bg-dark text-white border-secondary">
+                            <option value="Erkek">Erkek</option>
+                            <option value="Kadın">Kadın</option>
+                            <option value="Diğer">Diğer</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-white-50 small mb-1">Uyruk</label>
+                        <select name="Uyruk" id="ddlUyruk" class="form-select bg-dark text-white border-secondary">
+                            <option value="Yabancı">Yabancı</option>
+                            <option value="Yerli">Yerli</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" id="btnKaydet" class="btn w-100 fw-bold" style="background-color: #ff6000; color: white;">
+                            <i class="fa fa-save me-1"></i> KAYDET
+                        </button>
+                        <button type="button" id="btnIptal" class="btn btn-secondary w-50 d-none" onclick="window.location.reload()">İPTAL</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* JAVASCRIPT FONKSİYONU *@
+<script>
+    function yazarDoldur(id, ad, cinsiyet, uyruk) {
+        document.getElementById('txtYazarId').value = id;
+        document.getElementById('txtAdSoyad').value = ad;
+        document.getElementById('ddlCinsiyet').value = cinsiyet;
+        document.getElementById('ddlUyruk').value = uyruk;
+
+        document.getElementById('formBaslik').innerText = "Yazarı Düzenle";
+        document.getElementById('btnKaydet').innerHTML = '<i class="fa fa-sync me-1"></i> GÜNCELLE';
+        document.getElementById('btnKaydet').style.backgroundColor = "#ffc107"; // Sarı renk
+        document.getElementById('btnIptal').classList.remove('d-none');
+
+        document.getElementById('yazarForm').action = "/Admin/YazarGuncelle";
+    }
+</script>
+
+<style>
+    .text-turuncu {
+        color: #ff6000 !important;
+    }
+
+    .border-turuncu {
+        border: 1px solid #ff6000 !important;
+    }
+</style>

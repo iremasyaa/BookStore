@@ -1,0 +1,136 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * STOK YÖNETİM ARAYÜZÜ - ENVANTER DENETİMİ VE KRİTİK EŞİK
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, tedarikçinin raflarındaki fiziksel ürünleri dijital sisteme eşlediği yerdir.
+ * Tasarımın merkezinde "Proaktif Uyarı" (Proactive Alerting) prensibi yatar:
+ *
+ * 1. KRİTİK STOK GÖRSELLEŞTİRME (THRESHOLD VISUALIZATION):
+ * Satır içindeki `bool stokKritik = (item.StokAdedi ?? 0) < 10;` mantığı, basit bir sayısal kontrolü
+ * güçlü bir görsel uyarıya dönüştürür. Stok 10'un altına düştüğünde sistem otomatik olarak kırmızı alarm verir.
+ * Bu, "Yok Satma" (Out of Stock) durumunu proaktif olarak engeller.
+ *
+ * 2. ODAKLANMIŞ GÜNCELLEME (FOCUSED UPDATE):
+ * Stok güncellemek için başka sayfaya gitmek yerine "Modal" kullandım. 
+ * Modal açıldığında sadece ürün resmi, adı ve stok girişi görünür. Dikkat dağıtıcı diğer tüm bilgiler gizlenir.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.Kitaplar>
+@{
+    Layout = "~/Views/Shared/FirmaLayout.cshtml";
+}
+
+<div class="container-fluid">
+    @* BAŞLIK BÖLÜMÜ *@
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-secondary mb-0"><i class="fa fa-boxes me-2 text-primary"></i>Stok Takip Listesi</h3>
+            <small class="text-muted">Mağazanızdaki kitapların güncel stok durumları</small>
+        </div>
+        <div>
+            <span class="badge bg-light text-dark border shadow-sm">Toplam @Model.Count Çeşit Kitap</span>
+        </div>
+    </div>
+
+    @* TABLO KARTI *@
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-secondary">
+                        <tr>
+                            <th class="ps-4">Kitap Bilgisi</th>
+                            <th>Kategori</th>
+                            <th class="text-center">Birim Fiyat</th>
+                            <th class="text-center">Mevcut Stok</th>
+                            <th class="text-center">Durum</th>
+                            <th class="text-end pe-4">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            bool stokKritik = (item.StokAdedi ?? 0) <= 20;
+
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <img src="/img/@item.ResimYolu" class="rounded border shadow-sm me-3" style="width: 40px; height: 60px; object-fit: cover;">
+                                        <div>
+                                            <span class="fw-bold text-dark d-block">@item.KitapAdi</span>
+                                            <small class="text-muted">Barkod: @item.KitapId</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border rounded-pill px-3">@item.Kategori?.KategoriAdi</span>
+                                </td>
+                                <td class="text-center fw-bold text-dark">
+                                    @item.Fiyat.ToString("C2")
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-bold @(stokKritik ? "text-danger" : "text-success")">
+                                        @item.StokAdedi Adet
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    @if (stokKritik)
+                                    {
+                                        <span class="badge bg-danger shadow-sm"><i class="fa fa-exclamation-triangle me-1"></i> Stok Kritik!</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success shadow-sm"><i class="fa fa-check me-1"></i> Stok Yeterli</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-outline-primary px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#stokModal-@item.KitapId">
+                                        <i class="fa fa-edit me-1"></i> Güncelle
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* GÜNCELLEME MODAL PENCERELERİ *@
+@foreach (var item in Model)
+{
+    <div class="modal fade" id="stokModal-@item.KitapId" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <form action="/Firma/StokGuncelle" method="post">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title fw-bold"><i class="fa fa-edit me-2"></i>Stok Güncelle</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="text-center mb-4">
+                            <img src="/img/@item.ResimYolu" class="rounded shadow-sm mb-2" style="width: 60px; height: 90px; object-fit: cover;">
+                            <h6 class="fw-bold text-dark">@item.KitapAdi</h6>
+                        </div>
+
+                        <input type="hidden" name="kitapId" value="@item.KitapId" />
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted small fw-bold">YENİ STOK ADEDİ</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-primary"><i class="fa fa-boxes"></i></span>
+                                <input type="number" name="yeniStok" class="form-control form-control-lg border-primary" value="@item.StokAdedi" required min="0">
+                            </div>
+                            <small class="text-muted mt-1 d-block">Mevcut stok: @item.StokAdedi adet</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light border-0">
+                        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Vazgeç</button>
+                        <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

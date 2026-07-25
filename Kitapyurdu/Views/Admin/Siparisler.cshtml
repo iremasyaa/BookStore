@@ -1,0 +1,163 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * SİPARİŞ YÖNETİMİ - OPERASYONEL HIZ VE YERİNDE MÜDAHALE
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, depo ve lojistik ekibinin en yoğun kullandığı ekrandır.
+ * Tasarımı, "Tıklama Sayısını Azaltmak" (Reducing Click Depth) üzerine kurguladım:
+ *
+ * 1. YERİNDE GÜNCELLEME (INLINE EDITING):
+ * Bir siparişi "Kargolandı" yapmak için "Düzenle" sayfasına gidip, seçip, kaydetip geri dönmek 4 adımdır.
+ * Burada ise tablo satırının içine gömdüğüm <form> sayesinde bu işlem tek tıkla yapılır.
+ *
+ * 2. BAĞLAM KORUMA (MODAL ARCHITECTURE):
+ * Yönetici, siparişin detayına (hangi kitaplar var, adres ne?) bakmak istediğinde mevcut listeyi kaybetmez.
+ * Detayları bir "Modal" (Pencere) içinde açarak, kullanıcının çalışma odağını (Focus) dağıtmıyorum.
+ *
+ * 3. HİYERARŞİK VERİ GÖSTERİMİ:
+ * Tabloda sadece hayati bilgiler (Kim, Ne Kadar, Durum) yer alır.
+ * İkincil bilgiler (Adres, Telefon, Kitap Listesi) Modal'ın içine saklanmıştır. Bu, ekran gürültüsünü önler.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+
+@model List<Kitapyurdu.Models.Siparisler>
+@{
+    Layout = "~/Views/Shared/AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <h2 class="text-white mb-4"><i class="fa fa-shopping-cart text-turuncu me-2"></i> Sipariş Yönetimi</h2>
+
+    <div class="table-responsive bg-dark p-3 rounded border border-secondary shadow">
+        <table class="table table-dark table-hover align-middle">
+            <thead class="text-turuncu border-bottom border-turuncu">
+                <tr>
+                    <th>Sipariş No</th>
+                    <th>Müşteri</th>
+                    <th>Tutar</th>
+                    <th>Ödeme</th>
+                    <th>Durum Güncelle</th>
+                    <th>Tarih</th>
+                    <th class="text-end">İşlem</th>
+                </tr>
+            </thead>
+            <tbody class="text-white-50">
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-white fw-bold">#@item.SiparisId</td>
+                        <td>
+                            <div class="text-white">@item.Kullanici?.Ad @item.Kullanici?.Soyad</div>
+                            <small class="text-muted">@item.Kullanici?.Email</small>
+                        </td>
+                        <td class="text-white">@item.ToplamTutar.ToString("C2")</td>
+                        <td>@item.OdemeTipi</td>
+                        <td>
+                            <form action="/Admin/SiparisDurumGuncelle" method="post" class="d-flex gap-1">
+                                <input type="hidden" name="siparisId" value="@item.SiparisId" />
+                                <select name="yeniDurum" class="form-select form-select-sm bg-secondary text-white border-0" style="width:140px;">
+                                   
+                                    <option value="Sipariş Alındı" selected="@(item.Durum == "Sipariş Alındı")">Sipariş Alındı</option>
+                                    <option value="Hazırlanıyor" selected="@(item.Durum == "Hazırlanıyor")">Hazırlanıyor</option>
+                                    <option value="Kargoya Verildi" selected="@(item.Durum == "Kargoya Verildi")">Kargoya Verildi</option>
+                                    <option value="Dağıtıma Çıktı" selected="@(item.Durum == "Dağıtıma Çıktı")">Dağıtıma Çıktı</option>
+                                    <option value="Teslim Edildi" selected="@(item.Durum == "Teslim Edildi")">Teslim Edildi</option>
+                                    <option value="İptal Edildi" selected="@(item.Durum == "İptal Edildi")">İptal Edildi</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-success"><i class="fa fa-save"></i></button>
+                            </form>
+                        </td>
+                        <td>@item.Tarih?.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td class="text-end">
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#siparisModal-@item.SiparisId">
+                                    <i class="fa fa-search"></i>
+                                </button>
+                                <a href="/Admin/SiparisSil/@item.SiparisId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Silinsin mi?')">
+                                    <i class="fa fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@* MODAL PENCERELERİ *@
+@foreach (var item in Model)
+{
+    <div class="modal fade" id="siparisModal-@item.SiparisId" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content bg-dark text-white border-turuncu shadow-lg">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title text-turuncu">Sipariş Detayı (#@item.SiparisId)</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <h6 class="text-turuncu fw-bold small">Müşteri</h6>
+                            <p class="mb-0 small">@item.Kullanici?.Ad @item.Kullanici?.Soyad</p>
+                            <small class="text-muted">@item.Kullanici?.Telefon</small>
+                        </div>
+                        <div class="col-6">
+                            <h6 class="text-turuncu fw-bold small">Teslimat Adresi</h6>
+                            <p class="small p-2 bg-secondary rounded" style="font-size: 11px;">@item.TeslimatAdresi</p>
+                        </div>
+                    </div>
+
+                    <hr class="border-secondary">
+
+                    <h6 class="text-turuncu fw-bold small mb-2">Sipariş İçeriği</h6>
+                    <table class="table table-sm table-dark border-secondary mb-0" style="font-size: 12px;">
+                        <thead>
+                            <tr class="text-muted">
+                                <th>Kitap</th>
+                                <th class="text-center">Adet</th>
+                                <th class="text-end">Birim Fiyat</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (item.SiparisDetaylaris != null)
+                            {
+                                foreach (var detay in item.SiparisDetaylaris)
+                                {
+                                    <tr>
+                                        <td>@detay.Kitap?.KitapAdi</td>
+                                        <td class="text-center">@detay.Adet</td>
+                                        <td class="text-end">@detay.BirimFiyat.ToString("C2")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+
+                    <div class="text-end mt-3 p-2 bg-secondary rounded">
+                        <h6 class="mb-0">Genel Toplam: <span class="text-turuncu fw-bold">@item.ToplamTutar.ToString("C2")</span></h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .text-turuncu {
+        color: #ff6000 !important;
+    }
+
+    .border-turuncu {
+        border: 1px solid #ff6000 !important;
+    }
+
+    .btn-outline-warning:hover {
+        background-color: #ff6000;
+        color: white;
+    }
+
+    .form-select-sm {
+        font-size: 0.8rem;
+        height: 31px;
+    }
+</style>

@@ -1,0 +1,115 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * ÖDEME SAYFASI (CHECKOUT) - TEK SAYFA ÖDEME (ONE PAGE CHECKOUT)
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüz, çok adımlı (wizard) yapı yerine, modern e-ticaretin standardı olan "Tek Sayfa Ödeme"
+ * mimarisini kullanır. Tasarımın arkasındaki strateji şudur:
+ *
+ * 1. LINEAR İLERLEME (1-2-3 MANTIĞI):
+ * Sayfayı mantıksal bloklara (Adres -> Kargo -> Ödeme) böldüm. Kullanıcı yukarıdan aşağıya
+ * akarken zihinsel olarak işlemi parçalara ayırır ve karmaşıklık hissi azalır.
+ *
+ * 2. GÜVEN SİNYALLERİ VE ŞEFFAFLIK:
+ * Sağ taraftaki "Ödenecek Tutar" kartı "Sticky" (Yapışkan) özelliğe sahiptir. Kullanıcı sayfayı
+ * kaydırsa bile ödeyeceği tutarı her an görür. Bu, "Acaba ne kadar ödeyeceğim?" endişesini yok eder.
+ *
+ * 3. SÖZLEŞME VE HUKUKİ GÜVENCE:
+ * "Mesafeli Satış Sözleşmesi" uyarısı, sadece yasal bir zorunluluk değil, aynı zamanda
+ * kurumsal bir güven göstergesidir.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@{
+    ViewData["Title"] = "Satın Al";
+    var kargolar = ViewBag.Kargolar as List<Kitapyurdu.Models.KargoFirmalari>;
+    decimal toplamTutar = ViewBag.OdenecekTutar;
+}
+
+<div class="container mt-5 mb-5">
+    <h2 class="mb-4" style="color:#ff6000;">Siparişi Tamamla</h2>
+
+    <form action="/Sepet/SatinAl" method="post">
+        <div class="row">
+            <div class="col-md-8">
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light fw-bold">1. Teslimat Adresi</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Adresiniz:</label>
+                            <textarea name="teslimatAdresi" class="form-control" rows="3" required placeholder="Mahalle, Cadde, Sokak, No, İlçe/İl">@ViewBag.KayitliAdres</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light fw-bold">2. Kargo Firması Seçimi</div>
+                    <div class="card-body">
+                        @if (kargolar != null)
+                        {
+                            foreach (var kargo in kargolar)
+                            {
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" name="kargoId" value="@kargo.KargoId" id="kargo_@kargo.KargoId" required>
+                                    <label class="form-check-label" for="kargo_@kargo.KargoId">
+                                        @kargo.FirmaAdi
+                                    </label>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-danger">Kargo firmaları yüklenemedi. Lütfen veritabanını kontrol edin.</p>
+                        }
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light fw-bold">3. Ödeme Yöntemi</div>
+                    <div class="card-body">
+                        <div class="alert alert-info small">
+                            <i class="fa fa-info-circle"></i> Ödeme altyapısı simülasyon modundadır. Seçim yapıp tamamlamanız yeterlidir.
+                        </div>
+
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="odemeTipi" value="Kredi Kartı" id="odeme1" checked>
+                            <label class="form-check-label" for="odeme1">
+                                <i class="fa fa-credit-card text-primary me-2"></i> Kredi Kartı ile Öde
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="odemeTipi" value="Havale/EFT" id="odeme2">
+                            <label class="form-check-label" for="odeme2">
+                                <i class="fa fa-university text-success me-2"></i> Havale / EFT
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="odemeTipi" value="Kapıda Ödeme" id="odeme3">
+                            <label class="form-check-label" for="odeme3">
+                                <i class="fa fa-truck text-warning me-2"></i> Kapıda Ödeme
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow border-0 position-sticky" style="top: 20px;">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">Ödenecek Tutar</h4>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="h5">Toplam:</span>
+                            <span class="h4 fw-bold" style="color:#ff6000;">@toplamTutar.ToString("C2")</span>
+                        </div>
+                        <button type="submit" class="btn btn-lg w-100 fw-bold text-white" style="background-color:#ff6000;">
+                            SİPARİŞİ TAMAMLA <i class="fa fa-check ml-2"></i>
+                        </button>
+                        <div class="text-muted small mt-3 text-center">
+                            "Siparişi Tamamla" butonuna basarak Mesafeli Satış Sözleşmesi'ni kabul etmiş sayılırsınız.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

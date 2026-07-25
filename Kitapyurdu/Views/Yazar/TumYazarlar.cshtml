@@ -1,0 +1,79 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * TÜM YAZARLAR ARAYÜZÜ - PROFİL ALGISI VE GÖRSEL HİYERARŞİ
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, kullanıcıların sevdikleri yazarları bulup onların külliyatına ulaştığı bir köprüdür.
+ * Tasarımın arkasındaki UX (Kullanıcı Deneyimi) kararları şunlardır:
+ *
+ * 1. ŞEKİL SEMİOTİĞİ (VISUAL SEMIOTICS):
+ * Kitap kapakları dikdörtgendir, ancak Yazarlar insandır.
+ * Facebook/Instagram gibi sosyal ağlardan alıştığımız "Yuvarlak Profil" tasarımını burada kullanarak
+ * kullanıcının "Kişi" ve "Ürün" arasındaki farkı algılamasını sağladık.
+ *
+ * 2. GRİD MİMARİSİ (RESPONSIVE CARD GRID):
+ * `row-cols-2 row-cols-md-4` sınıfları ile; mobilde 2'li, tablette 4'lü, masaüstünde 6'lı
+ * bir ızgara yapısı kurduk. Bu, ekran genişliğine göre içeriğin en verimli şekilde akmasını sağlar.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.Yazarlar>
+@{
+    ViewData["Title"] = "Tüm Yazarlar";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-4 mb-5">
+    <h3 class="border-bottom border-warning pb-2 mb-4 text-secondary">Tüm Yazarlar</h3>
+
+    <div class="row row-cols-2 row-cols-md-4 row-cols-lg-6 g-4">
+        @if (Model != null)
+        {
+            @foreach (var item in Model)
+            {
+                <div class="col">
+                    <a href="/Yazar/Detay/@item.YazarId" class="text-decoration-none">
+                        <div class="card h-100 border-0 shadow-sm text-center p-3 hover-card">
+                            <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center bg-light text-secondary fw-bold fs-3 border position-relative" style="width: 100px; height: 100px; overflow:hidden;">
+
+                                @if (!string.IsNullOrEmpty(item.YazarResimYolu))
+                                {
+                       
+                                    <img src="@item.YazarResimYolu"
+                                         alt="@item.AdSoyad"
+                                         style="width:100%; height:100%; object-fit:cover;"
+                                         onerror="this.onerror=null; this.src='https://placehold.co/100x100?text=Resim+Yok';" />
+                                }
+                                else
+                                {
+                                    <i class="fa-solid fa-feather-pointed" style="color: #ff6000; font-size: 40px;"></i>
+                                }
+
+                            </div>
+                            <div class="card-body p-2 mt-2">
+                                <h6 class="card-title text-dark fw-bold text-truncate">@item.AdSoyad</h6>
+                                <small class="text-muted">Biyografiyi Gör</small>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12 text-center">
+                <p class="text-muted">Henüz kayıtlı yazar bulunamadı.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .hover-card {
+        transition: 0.3s;
+    }
+
+        .hover-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+            border: 1px solid #ff6000 !important;
+        }
+</style>

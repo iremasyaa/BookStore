@@ -1,0 +1,70 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * FAVORİLERİM ARAYÜZÜ (WISH LIST) - MÜŞTERİ SADAKATİ VE SATIŞA DÖNÜŞTÜRME
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüzü, müşterinin "henüz almadığı ama almayı çok istediği" ürünleri saklayan bir dijital raf olarak tasarladım.
+ * Tasarımın arkasındaki teknik ve ticari mantık şudur:
+
+ * * * * 1. BOŞ DURUM YÖNETİMİ (EMPTY STATE): 
+ * Kodun başındaki `if (!Model.Any())` kontrolü kritiktir. Eğer kullanıcının favorisi yoksa, boş beyaz bir sayfa 
+ * göstermek yerine "Listeniz boş" mesajı ve ikonu göstererek kullanıcıyı yönlendiriyorum. Bu, sayfanın bozuk 
+ * olduğu algısını yıkar.
+
+ * * * * 2. HIZLI DÖNÜŞÜM (CONVERSION): 
+ * Her kitap kartının altına, detay sayfasına gitmeye gerek kalmadan çalışacak bir "SEPETE EKLE" butonu koydum. 
+ * Amaç; müşterinin beğendiği ürünü, en az tıklama ile (frictionless) satın alma hunisine sokmaktır.
+
+ * * * * 3. GRİD MİMARİSİ (RESPONSIVE):
+ * `row-cols-2 row-cols-lg-5` sınıfları ile; mobilde yan yana 2, geniş ekranda 5 kitap göstererek
+ * ekran alanını maksimum verimle kullanıyorum.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.Kitaplar>
+@{
+    ViewData["Title"] = "Favorilerim";
+}
+
+<div class="container mt-4">
+    <div class="section-header border-bottom pb-2 mb-4 d-flex justify-content-between align-items-center">
+        <h4 style="color:#ff6000; font-weight:bold;"><i class="fa-regular fa-heart me-2"></i> FAVORİLERİM</h4>
+        <small class="text-muted">Toplam @Model.Count kitap</small>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="fa-regular fa-heart fa-3x mb-3 text-muted"></i>
+            <p class="text-muted">Listenizde hiç kitap yok.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
+            @foreach (var kitap in Model)
+            {
+                <div class="col">
+                    <div class="kitap-card shadow-sm border rounded p-3 h-100 bg-white text-center position-relative">
+                        <a href="/Account/FavoriEkleCikar?kitapId=@kitap.KitapId" class="position-absolute top-0 end-0 p-2 text-danger" title="Favorilerden Kaldır">
+                            <i class="fa-solid fa-heart fa-lg"></i>
+                        </a>
+
+                        <a href="/Kitap/Detay/@kitap.KitapId">
+                            <img src="/img/@kitap.ResimYolu" style="height:160px; object-fit:contain;" class="mb-3 w-100" />
+                            <div class="text-dark fw-bold text-truncate mb-1" style="font-size:14px;">@kitap.KitapAdi</div>
+                        </a>
+
+                        <div class="text-muted small mb-2 text-truncate">@kitap.Yazar?.AdSoyad</div>
+
+                        <div class="fiyat fw-bold text-orange mb-3" style="color:#ff6000; font-size:18px;">
+                            @kitap.Fiyat.ToString("C2")
+                        </div>
+
+                        <a href="/Sepet/Ekle/@kitap.KitapId" class="btn btn-sm w-100 text-white fw-bold" style="background:#ff6000;">
+                            SEPETE EKLE
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

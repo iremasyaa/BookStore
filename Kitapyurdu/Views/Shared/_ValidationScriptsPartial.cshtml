@@ -1,0 +1,18 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * İSTEMCİ TARAFLI DOĞRULAMA (CLIENT-SIDE VALIDATION) - PERFORMANS VE UX
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu kısmi görünüm (Partial View), form işlemlerinde sunucuya gitmeden tarayıcı üzerinde 
+ * anlık kontrol yapılmasını sağlar.
+ *
+ * 1. SUNUCU YÜKÜNÜ AZALTMA (OFFLOADING):
+ * Kullanıcı hatalı veri girdiğinde (Örn: Boş şifre), istek sunucuya hiç gitmez. 
+ * Tarayıcı işlemi bloklar. Bu, sunucu kaynaklarını korur ve gereksiz trafiği engeller.
+ *
+ * 2. UNOBTRUSIVE (GÖZE BATMAYAN) MİMARİ:
+ * "Unobtrusive" kütüphanesi, HTML kodunun içine JavaScript yazmanıza gerek bırakmaz.
+ * ASP.NET Core'un ürettiği `data-val` niteliklerini (attributes) okuyarak kuralları otomatik uygular.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>

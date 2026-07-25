@@ -1,0 +1,75 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * YAYINEVİ YÖNETİMİ - TEDARİK ZİNCİRİ VE KULLANICI ALIŞKANLIĞI
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, teknik olarak Kategori yönetimi ile aynı altyapıyı kullanır.
+ * Buradaki tasarım felsefem "Tutarlılık" (Consistency) üzerine kuruludur:
+
+ * * * 1. BİLİŞSEL YÜKÜ AZALTMA (COGNITIVE LOAD):
+ * Yönetici, Kategori sayfasını kullanmayı öğrendiyse, bu sayfayı kullanmayı da otomatik olarak öğrenmiş demektir.
+ * Her modül için farklı bir tasarım yapmak yerine, başarılı olan "Split View" (Bölünmüş Ekran) ve 
+ * "Hibrit Form" yapısını aynen korudum. Bu, yazılımın kullanım kolaylığını maksimize eder.
+
+ * * * 2. VERİ HİJYENİ:
+ * Yayınevleri, kitapların "Markasıdır". Bu liste ne kadar temiz ve düzenli tutulursa,
+ * Kitap Ekleme sayfasındaki seçim kutusu (Dropdown) o kadar kullanışlı olur.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+
+@model List<Kitapyurdu.Models.Yayinevleri>
+@{
+    Layout = "~/Views/Shared/AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8">
+            <h2 class="text-white mb-4"><i class="fa fa-building text-turuncu me-2"></i> Yayınevi Yönetimi</h2>
+            <div class="table-responsive bg-dark p-3 rounded border border-secondary shadow">
+                <table class="table table-dark table-hover align-middle">
+                    <thead class="text-turuncu border-bottom border-turuncu">
+                        <tr>
+                            <th>Yayınevi Adı</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-white-50">
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-white fw-bold">@item.YayineviAdi</td>
+                                <td class="text-end">
+                                    <a href="/Admin/YayineviSil/@item.YayineviId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Silinsin mi?')"><i class="fa fa-trash"></i></a>
+                                    <button class="btn btn-sm btn-outline-warning" onclick="yayineviDoldur('@item.YayineviId', '@item.YayineviAdi')"><i class="fa fa-edit"></i></button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-dark text-white border-turuncu p-3">
+                <h4 id="formBaslik">Yeni Yayınevi Ekle</h4>
+                <form id="yayineviForm" action="/Admin/YayineviEkle" method="post">
+                    <input type="hidden" name="YayineviId" id="txtYayineviId" value="0" />
+                    <div class="mb-3">
+                        <label class="text-turuncu small fw-bold">Yayınevi Adı</label>
+                        <input type="text" name="YayineviAdi" id="txtYayineviAdi" class="form-control bg-secondary text-white border-0" required />
+                    </div>
+                    <button type="submit" id="btnKaydet" class="btn btn-warning w-100 fw-bold">KAYDET</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function yayineviDoldur(id, ad) {
+        document.getElementById('txtYayineviId').value = id;
+        document.getElementById('txtYayineviAdi').value = ad;
+        document.getElementById('formBaslik').innerText = "Yayınevi Düzenle";
+        document.getElementById('btnKaydet').innerText = "GÜNCELLE";
+        document.getElementById('yayineviForm').action = "/Admin/YayineviGuncelle";
+    }
+</script>

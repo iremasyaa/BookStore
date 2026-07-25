@@ -1,0 +1,109 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * YAZAR DETAY SAYFASI - YARATICI PROFİLİ VE KÜLLİYAT
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, müşterinin bir yazarla duygusal bağ kurduğu ve o yazarın tüm eserlerini
+ * toplu halde görüntülediği "Koleksiyon" ekranıdır.
+ *
+ * 1. DÜZEN MİMARİSİ (3-9 GRID):
+ * Sol sütun (3 birim) yazarın kimliğine (Statik Veri), sağ sütun (9 birim) ise
+ * biyografisine ve eserlerine (Dinamik Veri) ayrılmıştır. Bu klasik ama en etkili profil düzenidir.
+ *
+ * 2. YATAY ÜRÜN KARTLARI:
+ * Ana sayfadaki dikey kartların aksine, burada yatay kartlar (row g-0) tercih edilmiştir.
+ * Bu, biyografi metninin yarattığı yatay okuma akışını bozmaz ve listeyi daha kompakt tutar.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model Kitapyurdu.Models.Yazarlar
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3">
+                <div class="mx-auto" style="width: 150px; height: 150px;">
+                    <img src="@(string.IsNullOrEmpty(Model.YazarResimYolu) ? "/img/yazarlar/default.png" : Model.YazarResimYolu)"
+                          class="img-fluid rounded-circle border border-orange p-1"
+                          style="width: 150px; height: 150px; object-fit: cover;"
+                          alt="@Model.AdSoyad"
+                          onerror="this.onerror=null;this.src='https://placehold.co/150x150?text=Yazar'">
+                </div>
+                <h4 class="mt-3 fw-bold">@Model.AdSoyad</h4>
+                <p class="text-muted small">Yazar</p>
+                <hr>
+                <div class="text-center">
+                    <span class="badge bg-orange text-white p-2">@(Model.Kitaplars?.Count ?? 0) Kitap</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="card border-0 shadow-sm mb-4 p-4 border-start border-orange border-4">
+                <h5 class="fw-bold text-orange"><i class="fa fa-info-circle"></i> Yazar Biyografisi</h5>
+                <p class="text-secondary mt-3" style="text-align: justify; line-height: 1.7;">
+                    @(string.IsNullOrEmpty(Model.Biyografi) ? "Bu yazar hakkında henüz biyografi bilgisi eklenmemiştir." : Model.Biyografi)
+                </p>
+            </div>
+
+            <h4 class="border-bottom border-orange pb-2 mb-4">
+                <span class="text-orange">@Model.AdSoyad</span> Eserleri
+            </h4>
+
+            <div class="row">
+                @if (Model.Kitaplars != null)
+                {
+                    foreach (var item in Model.Kitaplars)
+                    {
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100 border-0 shadow-sm">
+                                <div class="row g-0">
+                                    <div class="col-4">
+                                        <a href="/Kitap/Detay/@item.KitapId">
+                                            <img src="/img/@item.ResimYolu" class="img-fluid rounded-start h-100" style="object-fit: cover;" onerror="this.src='https://placehold.co/100x150?text=Kitap'">
+                                        </a>
+                                    </div>
+                                    <div class="col-8">
+                                        <div class="card-body p-2 d-flex flex-column h-100">
+                                            <h6 class="card-title fw-bold" style="font-size:14px;">
+                                                <a href="/Kitap/Detay/@item.KitapId" class="text-dark text-decoration-none">@item.KitapAdi</a>
+                                            </h6>
+                                            <div class="text-orange fw-bold small mt-auto">@item.Fiyat.ToString("C2")</div>
+                                            <a href="/Sepet/Ekle?kitapId=@item.KitapId" class="btn btn-sm btn-orange mt-2 w-100 text-white" style="font-size:11px;">SEPETE EKLE</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .text-orange {
+        color: #ff6000 !important;
+    }
+
+    .bg-orange {
+        background-color: #ff6000 !important;
+    }
+
+    .border-orange {
+        border-color: #ff6000 !important;
+    }
+
+    .btn-orange {
+        background-color: #ff6000;
+        border-color: #ff6000;
+    }
+
+        .btn-orange:hover {
+            background-color: #e55600;
+            border-color: #e55600;
+            color: white;
+        }
+</style>

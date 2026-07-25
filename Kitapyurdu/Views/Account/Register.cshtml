@@ -1,0 +1,70 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * ÜYE KAYIT ARAYÜZÜ (REGISTER) - MÜŞTERİ KAZANIMI VE EŞİK YÖNETİMİ
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüzü, potansiyel bir ziyaretçiyi kalıcı bir müşteriye dönüştüren ilk adım olarak tasarladım.
+ * Buradaki en önemli mühendislik ve tasarım kararım "Sürtünmeyi Azaltmak" (Reducing Friction) üzerine kuruludur:
+
+ * * * 1. MİNİMUM VERİ İLE BAŞLANGIÇ:
+ * Dikkat ederseniz adres, şehir veya doğum tarihi sormuyorum. E-ticarette kayıt formu ne kadar uzunsa,
+ * vazgeçme oranı o kadar artar. Sadece 'Ad', 'Soyad', 'Email' ve 'Şifre' alarak kapıyı açıyorum. 
+ * Detaylı bilgileri (Adres vb.) kullanıcı sipariş verirken zaten girmek zorunda kalacak.
+
+ * * * 2. PSİKOLOJİK RAHATLIK (OPSİYONEL ALANLAR):
+ * Telefon numarasını "Opsiyonel" bıraktım. Bu, kullanıcıya "Seni SMS ile rahatsız etmeyeceğiz, kontrol sende" 
+ * mesajı vererek güven oluşturur ve kayıt işlemini tamamlama ihtimalini artırır.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model Kitapyurdu.Models.Kullanicilar
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Üye Ol - Kitapyurdu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f4f4f4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .reg-card {
+            width: 450px;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            border-top: 5px solid #ff6000;
+        }
+
+        .btn-primary {
+            background: #ff6000;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="reg-card">
+        <h3 class="text-center mb-4" style="color:#ff6000;">Üye Ol</h3>
+        @if (ViewBag.Hata != null)
+        {
+            <div class="alert alert-danger">@ViewBag.Hata</div>
+        }
+        <form action="/Account/Register" method="post">
+            <div class="row">
+                <div class="col-6 mb-3"><input type="text" name="Ad" class="form-control" placeholder="Ad" required></div>
+                <div class="col-6 mb-3"><input type="text" name="Soyad" class="form-control" placeholder="Soyad" required></div>
+            </div>
+            <div class="mb-3"><input type="email" name="Email" class="form-control" placeholder="E-Posta" required></div>
+            <div class="mb-3"><input type="password" name="Sifre" class="form-control" placeholder="Şifre" required></div>
+            <div class="mb-3"><input type="text" name="Telefon" class="form-control" placeholder="Telefon (Opsiyonel)"></div>
+            <button type="submit" class="btn btn-primary w-100">Ücretsiz Kayıt Ol</button>
+            <div class="text-center mt-3"><a href="/Account/Login" class="small text-muted">Giriş Sayfasına Dön</a></div>
+        </form>
+    </div>
+</body>
+</html>

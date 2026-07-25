@@ -1,0 +1,82 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * KULLANICI GİRİŞ ARAYÜZÜ (CUSTOMER LOGIN) - SADELİK VE MARKA BİLİNCİ
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüzü, müşterinin siteyle ilk temas ettiği ve alışverişe başlamadan önceki son bariyer olarak tasarladım.
+ * Admin ve Tedarikçi panellerinden en büyük farkı şudur:
+
+ * * * 1. BÜYÜME ODAKLI TASARIM (GROWTH HACKING):
+ * Diğer panellerde "Kayıt Ol" butonu bulunmaz çünkü yöneticiler sistemden atanır. Ancak burada,
+ * "Henüz üye değil misiniz?" yönlendirmesi stratejik bir öneme sahiptir. Bu link, anonim ziyaretçiyi 
+ * kayıtlı müşteriye dönüştüren satış hunisinin giriş kapısıdır.
+
+ * * * 2. SÜRTÜNMESİZ DENEYİM:
+ * Müşteriyi yormamak için sadece E-posta ve Şifre istedim. Karmaşık güvenlik soruları veya detaylar yok.
+ * `Layout = null` kullanarak navigasyon barı kaldırdım ki müşteri "Anasayfaya döneyim" deyip vazgeçmesin,
+ * tek odak noktası "Giriş Yapmak" olsun.
+
+ * * * 3. MARKA GÜVENİ:
+ * Beyaz zemin üzerine kurumsal Turuncu (#ff6000) kullanımı, kullanıcıya doğru adreste (Kitapyurdu) 
+ * olduğu güvenini verir. Temiz bir giriş ekranı, alışveriş yapma ihtimalini artırır.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Giriş Yap - Kitapyurdu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f4f4f4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .login-card {
+            width: 380px;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-top: 5px solid #ff6000;
+        }
+
+        .btn-primary {
+            background: #ff6000;
+            border: none;
+        }
+
+            .btn-primary:hover {
+                background: #e55600;
+            }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h3 class="text-center mb-4" style="color:#ff6000; font-weight:bold;">kitapyurdu</h3>
+        @if (ViewBag.Hata != null)
+        {
+            <div class="alert alert-danger text-sm">@ViewBag.Hata</div>
+        }
+        <form action="/Account/Login" method="post">
+            <div class="mb-3">
+                <label class="form-label text-muted">E-Posta</label>
+                <input type="email" name="email" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label text-muted">Şifre</label>
+                <input type="password" name="sifre" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+            <div class="text-center mt-3 text-muted small">
+                Henüz üye değil misiniz? <a href="/Account/Register" style="color:#ff6000;">Hemen Üye Ol</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

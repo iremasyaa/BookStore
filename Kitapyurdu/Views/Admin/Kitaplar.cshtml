@@ -1,0 +1,191 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * KİTAP YÖNETİM ARAYÜZÜ - KATALOG MİMARİSİ VE HİBRİT FORM
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, projenin en karmaşık veri giriş ekranıdır. Resim, fiyat, stok ve ilişkisel veriler (Yazar, Kategori)
+ * tek bir noktada birleşir. Tasarımın arkasındaki mühendislik kararları şunlardır:
+ *
+ * 1. HIZLI VERİ GİRİŞİ (DATA ENTRY UX):
+ * E-ticaret yöneticileri arka arkaya onlarca kitap girer. Sayfa değiştirmek vakit kaybıdır.
+ * Bu yüzden "Split View" (Bölünmüş Ekran) mimarisini kullandım. Sol tarafta envanteri görürken,
+ * sağ tarafta kesintisiz veri girişi yapılabilir.
+ *
+ * 2. PARA BİRİMİ VE FORMAT GÜVENLİĞİ:
+ * Fiyat girerken yaşanan "Virgül mü? Nokta mı?" karmaşasını önlemek için JavaScript tarafında
+ * özel bir temizleyici (sanitizer) yazdım. Kullanıcı ne yazarsa yazsın, backend'e doğru formatta gider.
+ *
+ * 3. İPTAL MEKANİZMASI (STATE RESET):
+ * Düzenleme moduna geçildiğinde formun rengi (btn-info) ve başlığı değişir. Eğer yönetici vazgeçerse,
+ * "İPTAL" butonu ile sayfayı yenileyerek formu tekrar "Ekleme" moduna sıfırlarım.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.Kitaplar>
+@{
+    Layout = "~/Views/Shared/AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        @* SOL TARAF: KİTAP LİSTESİ *@
+        <div class="col-md-8">
+            <h2 class="text-white mb-4"><i class="fa fa-book text-turuncu me-2"></i> Kitap Yönetimi</h2>
+            <div class="table-responsive bg-dark p-3 rounded border border-secondary shadow">
+                <table class="table table-dark table-hover align-middle">
+                    <thead class="text-turuncu border-bottom border-turuncu">
+                        <tr>
+                            <th>Kapak</th>
+                            <th>Kitap Bilgileri</th>
+                            <th class="text-center">Fiyat</th>
+                            <th class="text-center">Stok</th>
+                            <th class="text-center">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-white-50">
+                        @foreach (var kitap in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <img src="/img/@kitap.ResimYolu" style="width:50px; height:75px; object-fit:cover;" class="rounded shadow-sm" />
+                                </td>
+                                <td>
+                                    <div class="text-white fw-bold">@kitap.KitapAdi</div>
+                                    <small>@kitap.Yazar?.AdSoyad / @kitap.Kategori?.KategoriAdi</small>
+                                </td>
+                                <td class="text-center">@kitap.Fiyat.ToString("C2")</td>
+                                <td class="text-center">@kitap.StokAdedi Adet</td>
+                                <td class="text-center">
+                                    <a href="/Admin/KitapSil/@kitap.KitapId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Silinsin mi?')">
+                                        <i class="fa fa-trash"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-warning"
+                                            onclick="kitapDoldur('@kitap.KitapId', '@kitap.KitapAdi', '@kitap.YazarId', '@kitap.KategoriId', '@kitap.YayineviId', '@kitap.Fiyat', '@kitap.StokAdedi', '@(kitap.Ozet?.Replace("'", "\\'").Replace("\n", " "))')">
+                                        <i class="fa fa-edit"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @* SAĞ TARAF: GÜNCELLEME VE EKLEME FORMU *@
+        <div class="col-md-4">
+            <div class="card bg-dark text-white border-turuncu p-3 shadow">
+                <h4 id="formBaslik">Yeni Kitap Ekle</h4>
+                <hr class="border-secondary">
+                <form id="kitapForm" action="/Admin/KitapEkle" method="post" enctype="multipart/form-data">
+
+                    <input type="hidden" name="KitapId" id="txtKitapId" value="0" />
+
+                    <div class="mb-2">
+                        <label class="text-turuncu small fw-bold">Kitap Adı</label>
+                        <input type="text" name="KitapAdi" id="txtKitapAdi" class="form-control form-control-sm bg-secondary border-0 text-white" required />
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="text-turuncu small fw-bold">Yazar</label>
+                        <select name="YazarId" id="ddlYazar" class="form-select form-select-sm bg-secondary border-0 text-white">
+                            @foreach (var y in ViewBag.Yazarlar)
+                            {
+                                <option value="@y.YazarId">@y.AdSoyad</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="text-turuncu small fw-bold">Kategori</label>
+                        <select name="KategoriId" id="ddlKategori" class="form-select form-select-sm bg-secondary border-0 text-white">
+                            @foreach (var k in ViewBag.Kategoriler)
+                            {
+                                <option value="@k.KategoriId">@k.KategoriAdi</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="text-turuncu small fw-bold">Yayınevi</label>
+                        <select name="YayineviId" id="ddlYayinevi" class="form-select form-select-sm bg-secondary border-0 text-white" required>
+                            <option value="">Seçiniz...</option>
+                            @foreach (var yay in (SelectList)ViewBag.YayineviListesi)
+                            {
+                                <option value="@yay.Value">@yay.Text</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-2">
+                            <label class="text-turuncu small fw-bold">Fiyat (₺)</label>
+                            <input type="text" name="Fiyat" id="txtFiyat" class="form-control form-control-sm bg-secondary border-0 text-white" placeholder="0" oninput="this.value = this.value.replace('.', ',').replace(/[^0-9,]/g, '')" />
+                        </div>
+                        <div class="col-6 mb-2">
+                            <label class="text-turuncu small fw-bold">Stok</label>
+                            <input type="number" name="StokAdedi" id="txtStok" class="form-control form-control-sm bg-secondary border-0 text-white">
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="text-turuncu small fw-bold">Kitap Kapağı</label>
+                        <input type="file" name="resimDosyasi" class="form-control form-control-sm bg-secondary border-0 text-white">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-turuncu small fw-bold">Özet</label>
+                        <textarea name="Ozet" id="txtOzet" rows="3" class="form-control form-control-sm bg-secondary border-0 text-white"></textarea>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" id="btnKaydet" class="btn btn-warning w-100 fw-bold shadow">KİTABI KAYDET</button>
+                        <button type="button" id="btnIptal" class="btn btn-secondary w-50 fw-bold d-none" onclick="formSifirla()">İPTAL</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .text-turuncu {
+        color: #ff6000 !important;
+    }
+
+    .border-turuncu {
+        border: 1px solid #ff6000 !important;
+    }
+
+    .form-control:focus, .form-select:focus {
+        background-color: #333 !important;
+        color: white !important;
+        box-shadow: none;
+        border: 1px solid #ff6000 !important;
+    }
+</style>
+
+<script>
+    function kitapDoldur(id, ad, yazarId, kategoriId, yayineviId, fiyat, stok, ozet) {
+        document.getElementById('txtKitapId').value = id;
+        document.getElementById('txtKitapAdi').value = ad;
+        document.getElementById('ddlYazar').value = yazarId;
+        document.getElementById('ddlKategori').value = kategoriId;
+        document.getElementById('ddlYayinevi').value = yayineviId;
+        document.getElementById('txtStok').value = stok;
+        document.getElementById('txtOzet').value = ozet;
+
+        let temizFiyat = fiyat.toString().replace(/[^0-9,.]/g, '').replace(',', '.');
+        document.getElementById('txtFiyat').value = parseFloat(temizFiyat).toFixed(2);
+
+        // UI Güncelleme
+        document.getElementById('formBaslik').innerText = "Kitabı Düzenle";
+        document.getElementById('btnKaydet').innerText = "DEĞİŞİKLİKLERİ KAYDET";
+        document.getElementById('btnKaydet').classList.replace('btn-warning', 'btn-info');
+        document.getElementById('btnIptal').classList.remove('d-none');
+        document.getElementById('kitapForm').action = "/Admin/KitapGuncelle";
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function formSifirla() {
+        window.location.reload();
+    }
+</script>

@@ -1,0 +1,95 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * YORUM YÖNETİMİ - KART MİMARİSİ VE MODERASYON AKIŞI
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfada, projenin geri kalanındaki "Tablo" standardını bilinçli olarak bozdum ve "Kart" yapısına geçtim.
+ * Tasarımın arkasındaki psikolojik ve teknik nedenler şunlardır:
+ *
+ * 1. OKUNABİLİRLİK (READABILITY):
+ * Tablolar, kısa ve sayısal veriler (Fiyat, Stok, Tarih) için mükemmeldir. Ancak bir yorum metni
+ * tablo hücresine sıkıştırılamaz. Kart yapısı, metne nefes aldırır ve yöneticinin içeriği
+ * hızlıca tarayıp (scan) okumasını sağlar.
+ *
+ * 2. DUYGU ANALİZİ (SENTIMENT VISUALIZATION):
+ * Kartın sağ üst köşesindeki yıldızlar, metni okumadan önce yorumun "Pozitif" mi yoksa "Negatif" mi
+ * olduğu hakkında yöneticiye anında ipucu verir.
+ *
+ * 3. HIZLI MODERASYON (TOGGLE ACTION):
+ * Onay butonu akıllı bir "Toggle" (Anahtar) gibi çalışır. Onaylıysa "Kaldır", onaysızsa "Onayla"
+ * seçeneği sunar. Bu, moderasyon sürecini hızlandırır.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.Yorumlar>
+@{
+    Layout = "~/Views/Shared/AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <h2 class="text-white mb-4"><i class="fa fa-comments text-turuncu me-2"></i> Yorum Yönetimi</h2>
+
+    <div class="row">
+        @foreach (var item in Model)
+        {
+            <div class="col-md-6 mb-4">
+                <div class="card bg-dark border-secondary text-white shadow h-100">
+                    <div class="card-header border-bottom border-turuncu d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-turuncu fw-bold">@item.Kullanici?.Ad @item.Kullanici?.Soyad</span>
+                            <br />
+                            <small class="text-muted">@item.Kitap?.KitapAdi</small>
+                        </div>
+                        <div class="text-warning">
+                            @for (int i = 0; i < (item.Puan ?? 0); i++)
+                            {
+                                <i class="fa fa-star small"></i>
+                            }
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text text-white-50 italic">"@item.YorumMetni"</p>
+                        <small class="text-muted d-block mb-2">Tarih: @item.Tarih?.ToString("dd.MM.yyyy HH:mm")</small>
+                    </div>
+                    <div class="card-footer border-top border-secondary d-flex justify-content-between align-items-center">
+                        <div>
+                            @if (item.OnayDurumu == true)
+                            {
+                                <span class="badge bg-success"><i class="fa fa-check me-1"></i>Onaylı</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark"><i class="fa fa-clock me-1"></i>Onay Bekliyor</span>
+                            }
+                        </div>
+                        <div class="btn-group">
+                            <a href="/Admin/YorumOnay/@item.YorumId" class="btn btn-sm @(item.OnayDurumu == true ? "btn-outline-secondary" : "btn-outline-success")">
+                                @(item.OnayDurumu == true ? "Onayı Kaldır" : "Onayla")
+                            </a>
+                            <a href="/Admin/YorumSil/@item.YorumId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Silmek istediğine emin misin?')">
+                                <i class="fa fa-trash"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .text-turuncu {
+        color: #ff6000 !important;
+    }
+
+    .border-turuncu {
+        border-color: #ff6000 !important;
+    }
+
+    .card {
+        transition: 0.3s;
+    }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: #ff6000 !important;
+        }
+</style>

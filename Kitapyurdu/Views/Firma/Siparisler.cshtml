@@ -1,0 +1,183 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * SİPARİŞ VE KARGO TAKİBİ - LOJİSTİK AKIŞ VE HIZLI AKSİYON
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüz, tedarikçinin siparişleri "Paketleme" aşamasından "Teslimat" aşamasına taşıdığı yönetim panelidir.
+ * Tasarımın arkasındaki mühendislik ve UX (Kullanıcı Deneyimi) kararları şunlardır:
+ *
+ * 1. ENTEGRE LOJİSTİK SEÇİMİ (SMART DROPDOWN):
+ * "Yönet" butonuna dikkat edin. Sadece statik bir durum güncellemesi yapmaz; aynı zamanda
+ * "Aras", "MNG", "Yurtiçi" gibi kargo firmalarını da tek tıkla atar. Bu, tedarikçinin
+ * Kargo ID'sini manuel girmesini engeller ve hata riskini sıfıra indirir.
+ *
+ * 2. GİZLİ FORM MİMARİSİ (HIDDEN FORM PATTERN):
+ * Her satıra bir <form> koymak HTML boyutunu şişirir. Bunun yerine sayfanın en altına
+ * tek bir "Gizli Form" koydum. JavaScript (siparisGuncelle), tıklanan satırın verilerini
+ * bu forma taşır ve sunucuya gönderir. Bu teknik, sayfa performansını artırır (Lightweight DOM).
+ *
+ * 3. DURUM RENK HARİTASI (STATUS COLOR MAPPING):
+ * Kodun başındaki `if/else` bloğu ile her duruma bir renk ve ikon atadım.
+ * - Mavi/Kamyon: Yolda
+ * - Yeşil/Tık: Teslim Edildi
+ * - Kırmızı/Çarpı: İptal
+ * Bu görsel dil, operasyon ekibinin listeyi okumadan durumu algılamasını sağlar.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.SiparisDetaylari>
+@{
+    Layout = "~/Views/Shared/FirmaLayout.cshtml";
+}
+
+<div class="container-fluid">
+    @* BAŞLIK BÖLÜMÜ *@
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-secondary mb-0"><i class="fa fa-truck-moving me-2 text-primary"></i>Sipariş ve Kargo Takibi</h3>
+            <small class="text-muted">Tüm zamanların sipariş geçmişi ve güncel durumları</small>
+        </div>
+        <div>
+            <span class="badge bg-primary fs-6 shadow-sm">Toplam @Model.Count Kayıt</span>
+        </div>
+    </div>
+
+    @* TABLO KARTI *@
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-secondary">
+                        <tr>
+                            <th class="ps-4">Sipariş No & Tarih</th>
+                            <th>Müşteri Bilgisi</th>
+                            <th>Kitap Detayı</th>
+                            <th>Adet & Tutar</th>
+                            <th>Durum</th>
+                            <th class="text-end pe-4">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            // Durum Renk ve İkon Mantığı
+                            string durumRenk = "bg-secondary";
+                            string durumIkon = "fa-circle";
+
+                            if (item.Siparis.Durum == "Sipariş Alındı") { durumRenk = "bg-dark text-white"; durumIkon = "fa-check"; }
+                            else if (item.Siparis.Durum == "Beklemede") { durumRenk = "bg-warning text-dark"; durumIkon = "fa-clock"; }
+                            else if (item.Siparis.Durum == "Hazırlanıyor") { durumRenk = "bg-info text-white"; durumIkon = "fa-box-open"; }
+                            else if (item.Siparis.Durum == "Kargoya Verildi") { durumRenk = "bg-primary"; durumIkon = "fa-truck"; }
+                            else if (item.Siparis.Durum == "Dağıtıma Çıktı") { durumRenk = "bg-info text-white"; durumIkon = "fa-motorcycle"; }
+                            else if (item.Siparis.Durum == "Teslim Edildi" || item.Siparis.Durum == "Tamamlandı") { durumRenk = "bg-success"; durumIkon = "fa-check-circle"; }
+                            else if (item.Siparis.Durum == "İptal Edildi" || item.Siparis.Durum == "İptal") { durumRenk = "bg-danger"; durumIkon = "fa-times-circle"; }
+
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="fw-bold text-dark d-block">#@item.SiparisId</span>
+                                    <small class="text-muted">
+                                        <i class="fa fa-calendar-alt me-1"></i>
+                                        @(((DateTime)item.Siparis.Tarih).ToString("dd.MM.yyyy HH:mm"))
+                                    </small>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-column">
+                                        <span class="fw-bold text-dark">@item.Siparis.Kullanici?.Ad @item.Siparis.Kullanici?.Soyad</span>
+                                        <small class="text-muted text-truncate" style="max-width: 150px;" title="@item.Siparis.TeslimatAdresi">
+                                            @item.Siparis.TeslimatAdresi
+                                        </small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <img src="/img/@item.Kitap.ResimYolu" class="rounded border shadow-sm me-2" style="width: 35px; height: 50px; object-fit: cover;">
+                                        <div>
+                                            <span class="d-block text-dark fw-bold small">@item.Kitap.KitapAdi</span>
+                                            <small class="text-muted">Birim: @item.BirimFiyat.ToString("C2")</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold d-block">@item.Adet Adet</span>
+                                    <span class="text-success fw-bold small">@((item.Adet * item.BirimFiyat).ToString("C2"))</span>
+                                </td>
+
+                             
+                                <td>
+                                    <div class="d-flex flex-column align-items-start">
+                                        <span class="badge @durumRenk py-2 px-3 rounded-pill shadow-sm mb-1" style="min-width: 120px;">
+                                            <i class="fa @durumIkon me-1"></i> @item.Siparis.Durum
+                                        </span>
+
+                                        @if (item.Siparis.Kargo != null)
+                                        {
+                                            <small class="text-muted border rounded px-2 py-1 bg-light ms-1">
+                                                <i class="fa fa-shipping-fast text-primary me-1"></i>
+                                                <span class="fw-bold">@item.Siparis.Kargo.FirmaAdi</span>
+                                            </small>
+                                        }
+                                    </div>
+                                </td>
+                            
+
+                                <td class="text-end pe-4">
+                                    <div class="btn-group">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                                            Yönet
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0">
+                                            <li><h6 class="dropdown-header">Durum Güncelle</h6></li>
+                                            <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="siparisGuncelle(@item.SiparisId, 'Sipariş Alındı')"><i class="fa fa-check text-dark me-2"></i> Sipariş Alındı</a></li>
+                                            <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="siparisGuncelle(@item.SiparisId, 'Hazırlanıyor')"><i class="fa fa-box-open text-info me-2"></i> Hazırlanıyor</a></li>
+
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><h6 class="dropdown-header text-primary">Sevkiyat İşlemleri</h6></li>
+                                            <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="siparisGuncelle(@item.SiparisId, 'Kargoya Verildi', 'Aras Kargo')"><i class="fa fa-truck text-warning me-2"></i> Aras Kargo</a></li>
+                                            <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="siparisGuncelle(@item.SiparisId, 'Kargoya Verildi', 'MNG Kargo')"><i class="fa fa-truck text-primary me-2"></i> MNG Kargo</a></li>
+                                            <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="siparisGuncelle(@item.SiparisId, 'Kargoya Verildi', 'Yurtiçi Kargo')"><i class="fa fa-truck text-danger me-2"></i> Yurtiçi Kargo</a></li>
+                                            <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="siparisGuncelle(@item.SiparisId, 'Dağıtıma Çıktı')"><i class="fa fa-motorcycle text-info me-2"></i> Dağıtıma Çıktı</a></li>
+
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item text-success py-2 fw-bold" href="javascript:void(0)" onclick="siparisGuncelle(@item.SiparisId, 'Teslim Edildi')"><i class="fa fa-check-circle me-2"></i> Teslim Edildi</a></li>
+                                            <li><a class="dropdown-item text-danger py-2" href="javascript:void(0)" onclick="siparisGuncelle(@item.SiparisId, 'İptal Edildi')"><i class="fa fa-times-circle me-2"></i> İptal Edildi</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* GİZLİ FORM VE SCRIPT *@
+<form id="gizliGuncelleForm" action="/Firma/SiparisDurumGuncelle" method="post" style="display:none;">
+    <input type="hidden" name="detayId" id="postDetayId" />
+    <input type="hidden" name="yeniDurum" id="postYeniDurum" />
+    <input type="hidden" name="kargoFirmasi" id="postKargo" />
+</form>
+
+<script>
+    function siparisGuncelle(id, durum, kargo = '') {
+        document.getElementById('postDetayId').value = id;
+        document.getElementById('postYeniDurum').value = durum;
+        document.getElementById('postKargo').value = kargo;
+        document.getElementById('gizliGuncelleForm').submit();
+    }
+</script>
+
+<style>
+    .dropdown-menu {
+        border-radius: 10px;
+        font-size: 14px;
+    }
+
+    .dropdown-item:hover {
+        background-color: #f8f9fa;
+        color: #ff6000;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: rgba(255, 96, 0, 0.02);
+    }
+</style>

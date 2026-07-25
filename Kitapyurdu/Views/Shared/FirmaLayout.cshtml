@@ -1,0 +1,95 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * TEDARİKÇİ PANEL ŞABLONU (LAYOUT) - OPERASYONEL ARAYÜZ
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu şablon, sadece lojistik ve stok takibi yapan tedarikçiler için sadeleştirilmiştir.
+ * Tasarım kararları şunlardır:
+ *
+ * 1. GÖRSEL AYRIŞTIRMA (VISUAL DISTINCTION):
+ * Admin paneli "Siyah/Turuncu" iken, burası "Koyu Mavi/Slate" tonlarındadır.
+ * Bu renk kodlaması, farklı yetkilere sahip panellerin birbirine karıştırılmasını önler.
+ *
+ * 2. ODAKLANMIŞ NAVİGASYON:
+ * Gereksiz menüler (Kullanıcılar, Yorumlar vb.) atılmıştır.
+ * Sadece "Sipariş", "Kargo" ve "Stok" gibi operasyonel linkler bulunur.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tedarikçi Paneli</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .sidebar {
+            background-color: #1e293b;
+            width: 260px;
+            height: 100vh;
+            position: fixed;
+            color: #fff;
+            z-index: 1000;
+        }
+
+        .content {
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        .nav-link {
+            color: #94a3b8;
+            padding: 15px;
+            border-bottom: 1px solid #334155;
+            transition: 0.3s;
+        }
+
+            .nav-link:hover {
+                color: #fff;
+                background-color: #3b82f6;
+                padding-left: 20px;
+            }
+
+        .card-box {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .text-mavi {
+            color: #1e293b;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="p-4 text-center">
+            <h4 class="fw-bold text-info">TEDARİKÇİ</h4>
+            <small class="text-white-50">Yönetim Paneli</small>
+        </div>
+        <nav class="nav flex-column mt-3">
+            <a class="nav-link" href="/Firma/Index"><i class="fa fa-chart-pie me-2"></i> Özet Durum</a>
+            <a class="nav-link" href="/Firma/Siparisler"><i class="fa fa-truck me-2"></i> Sipariş & Kargo</a>
+            <a class="nav-link" href="/Firma/StokDurum"><i class="fa fa-boxes me-2"></i> Stok Takibi</a>
+
+            <div class="mt-5 px-3">
+                <a class="btn btn-outline-info w-100 btn-sm text-white" href="/Account/Logout">
+                    <i class="fa fa-sign-out-alt me-2"></i>Çıkış Yap
+                </a>
+            </div>
+        </nav>
+    </div>
+
+    <div class="content">
+        @RenderBody()
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

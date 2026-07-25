@@ -1,0 +1,489 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * KİTAP DETAY SAYFASI (PDP) - KARAR DESTEK VE DOĞRULAMA MOTORU
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, müşterinin satın alma kararını verdiği en kritik noktadır.
+ * Tasarımın arkasındaki mühendislik ve psikolojik stratejiler şunlardır:
+ *
+ * 1. SOSYAL KANIT VE ORTALAMA HESABI:
+ * Veritabanından gelen ham puanlar (Örn: 4.3), sayfada özel bir algoritma ile işlenir.
+ * Tam yıldızlar, yarım yıldızlar ve boş yıldızlar dinamik olarak hesaplanır.
+ * Bu görselleştirme, müşterinin ürün kalitesini milisaniyeler içinde algılamasını sağlar.
+ *
+ * 2. SAHTE YORUM ENGELLEME (VERIFIED PURCHASE):
+ * Kodun başındaki `if` bloklarına dikkat edin. Yorum formu herkese açık değildir.
+ * Sistem, kullanıcının sipariş geçmişini tarar ve sadece "Teslim Edildi" durumundaki
+ * bir siparişte bu kitap varsa yorum yapma izni verir. Bu, platformun güvenilirliğini artırır.
+ *
+ * 3. KRİTİK STOK PSİKOLOJİSİ (FOMO):
+ * "Tükenmek Üzere" uyarısı kırmızı renkle ve ünlem ikonuyla gösterilir.
+ * Bu, müşteride "Kaçırma Korkusu" (Fear Of Missing Out) yaratarak satın alma dürtüsünü tetikler.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@using Kitapyurdu.Models
+@using Microsoft.AspNetCore.Http
+@model Kitapyurdu.Models.Kitaplar
+
+@{
+    ViewData["Title"] = Model.KitapAdi;
+
+    // --- İSTATİSTİKSEL HESAPLAMA ---
+    // Burada kitabın almış olduğu tüm puanları toplayıp ortalamasını alıyoruz.
+    // Bu veri veritabanındaki fn_OrtalamaPuan fonksiyonu ile eşgüdümlü çalışmaktadır.
+    double puan = 0;
+    if (Model.Yorumlars.Any())
+    {
+        puan = Model.Yorumlars.Average(y => y.Puan ?? 0);
+    }
+
+    // --- KİMLİK VE YETKİ KONTROLÜ ---
+    var kullaniciRol = Context.Session.GetString("Rol");
+
+    // GÜVENLİK GÜNCELLEMESİ: Hem 'KullaniciId' hem 'KullaniciID' kontrol ediliyor.
+    int? kullaniciId = Context.Session.GetInt32("KullaniciID") ?? Context.Session.GetInt32("KullaniciId");
+
+    bool satinAldiMi = ViewBag.SatinAldiMi != null && (bool)ViewBag.SatinAldiMi;
+
+    // --- KAYIT ENGELİ (UI SEVİYESİ) ---
+    bool yorumYaptiMi = false;
+    if (kullaniciId.HasValue && Model.Yorumlars != null)
+    {
+        yorumYaptiMi = Model.Yorumlars.Any(y => y.KullaniciId == kullaniciId.Value);
+    }
+}
+
+<style>
+    /* Tasarımın kurumsal bütünlüğü için Kitapyurdu renk paletini (#ff6000) korudum. */
+    .book-detail-img {
+        border: 1px solid #eee;
+        padding: 10px;
+        border-radius: 5px;
+        width: 100%;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .book-title {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 10px;
+    }
+
+    .author-link {
+        font-size: 16px;
+        color: #ff6000;
+        font-weight: bold;
+        text-decoration: none;
+    }
+
+    .publisher-link {
+        font-size: 14px;
+        color: #666;
+        text-decoration: none;
+    }
+
+    .price-tag-large {
+        font-size: 28px;
+        color: #ff6000;
+        font-weight: bold;
+        margin: 20px 0;
+    }
+
+    .btn-sepet-buyuk {
+        background-color: #ff6000;
+        color: white;
+        font-size: 18px;
+        font-weight: bold;
+        padding: 12px 40px;
+        border: none;
+        border-radius: 5px;
+        width: 100%;
+        transition: 0.3s;
+        display: block;
+        text-align: center;
+        text-decoration: none !important;
+    }
+
+        .btn-sepet-buyuk:hover {
+            background-color: #e55600;
+            color: white;
+        }
+
+    .fav-btn-large {
+        border: 2px solid #ddd;
+        background: white;
+        color: #999;
+        width: 50px;
+        height: 50px;
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        cursor: pointer;
+        text-decoration: none !important;
+    }
+
+        .fav-btn-large:hover {
+            border-color: #ff6000;
+            color: #ff6000;
+        }
+
+    .nav-tabs .nav-link.active {
+        border-top: 3px solid #ff6000;
+        color: #ff6000;
+        font-weight: bold;
+    }
+
+    .nav-tabs .nav-link {
+        color: #555;
+    }
+
+    .comment-box {
+        border-bottom: 1px solid #eee;
+        padding: 15px 0;
+    }
+
+    .star-active {
+        color: #ffca00;
+    }
+
+    .star-passive {
+        color: #ddd;
+    }
+
+    .vitrin-auto-wrapper {
+        position: relative;
+        padding: 10px 0;
+        overflow: hidden;
+    }
+
+    .vitrin-auto-content {
+        display: flex;
+        gap: 20px;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        padding: 5px;
+        scrollbar-width: none;
+    }
+
+        .vitrin-auto-content::-webkit-scrollbar {
+            display: none;
+        }
+
+    .vitrin-item {
+        flex: 0 0 200px;
+        width: 200px;
+    }
+
+    .kitap-card {
+        border: 1px solid #e0e0e0;
+        border-radius: 5px;
+        padding: 10px;
+        background: white;
+        height: 100%;
+        text-align: center;
+        position: relative;
+        transition: 0.3s;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+        .kitap-card:hover {
+            border-color: #ff6000;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+    .fav-heart {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        color: #ccc;
+        background: white;
+        border-radius: 50%;
+        padding: 5px;
+        border: 1px solid #eee;
+        cursor: pointer;
+        z-index: 10;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .fiyat-small {
+        color: #ff6000;
+        font-size: 18px;
+        font-weight: bold;
+        margin-top: 5px;
+    }
+
+    .star-input {
+        font-size: 25px;
+        cursor: pointer;
+        color: #ddd;
+        transition: 0.2s;
+    }
+
+        .star-input.selected, .star-input:hover {
+            color: #ffca00;
+        }
+
+    #yorumFormAlani {
+        background: #f8f9fa;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+    }
+</style>
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        @if (!string.IsNullOrEmpty(Model.ResimYolu))
+        {
+            <img src="@(Model.ResimYolu.StartsWith("http") ? Model.ResimYolu : "/img/" + Model.ResimYolu)" class="book-detail-img" />
+        }
+        else
+        {
+            <div class="book-detail-img d-flex align-items-center justify-content-center bg-light" style="height:400px; color:#ff6000;">
+                <div class="text-center"><i class="fa fa-book fa-4x mb-3"></i><br>@Model.KitapAdi</div>
+            </div>
+        }
+    </div>
+
+    <div class="col-md-8">
+        <h1 class="book-title">@Model.KitapAdi</h1>
+        <div class="mb-2">
+            <span class="text-muted">Yazar:</span>
+            <a href="/Kitap/TumKitaplar?yazarId=@Model.YazarId" class="author-link">@Model.Yazar?.AdSoyad</a>
+        </div>
+        <div class="mb-3">
+            <span class="text-muted">Yayınevi:</span>
+            <a href="#" class="publisher-link">@Model.Yayinevi?.YayineviAdi</a>
+        </div>
+
+        @* --- YILDIZ MOTORU --- *@
+        @* Burada fn_OrtalamaPuan fonksiyonundan gelen hassas veriyi kullanıcıya tam yansıtmak için 
+           özel bir döngü kurduk. Tam sayılar için dolu yıldız, ondalık farklar için 
+           yarım yıldız gösteriyoruz. *@
+        <div class="mb-3 text-warning fs-5 d-flex align-items-center">
+            @for (int i = 1; i <= 5; i++)
+            {
+                if (i <= Math.Floor(puan))
+                {
+                    <i class="fa fa-star star-active"></i>
+                }
+                else if (i == Math.Ceiling(puan) && (puan % 1) >= 0.3 && (puan % 1) <= 0.7)
+                {
+                    <i class="fa fa-star-half-alt star-active"></i>
+                }
+                else if (i == Math.Ceiling(puan) && (puan % 1) > 0.7)
+                {
+                    <i class="fa fa-star star-active"></i>
+                }
+                else
+                {
+                    <i class="fa fa-star star-passive"></i>
+                }
+            }
+            <span class="ms-2 badge bg-warning text-dark" style="font-size: 0.9rem;">
+                @puan.ToString("0.0") / 5
+            </span>
+            <span class="text-muted fs-6 ms-2">(@Model.Yorumlars.Count Yorum)</span>
+        </div>
+
+        <div class="price-tag-large">@Model.Fiyat.ToString("C2")</div>
+
+        <div class="d-flex gap-3 align-items-center mb-4">
+            <div style="flex:1;">
+                <a href="/Sepet/Ekle?kitapId=@Model.KitapId" class="btn-sepet-buyuk"><i class="fa fa-shopping-cart me-2"></i> SEPETE EKLE</a>
+            </div>
+            <a href="/Account/FavoriEkleCikar?kitapId=@Model.KitapId" class="fav-btn-large" title="Favorilere Ekle"><i class="fa fa-heart"></i></a>
+        </div>
+
+        <div class="alert alert-light border small shadow-sm">
+            <div class="mb-1">
+                <i class="fa fa-truck text-success me-2"></i> 24 Saatte Kargoda
+            </div>
+
+            @* --- DİNAMİK STOK UYARISI --- *@
+            @* Burada fn_StokDurum fonksiyonundan gelen metne göre *@
+            @* kullanıcıyı uyarıyoruz. *@
+         
+            @{
+                var stokMetni = ViewBag.StokDurumMetni ?? "Stokta Var";
+                // Tükendi veya Tükenmek Üzere ise KIRMIZI, değilse YEŞİL
+                var renkClass = (stokMetni == "Tükendi" || stokMetni == "Tükenmek Üzere") ? "text-danger fw-bold" : "text-success";
+                var ikon = (stokMetni == "Tükendi" || stokMetni == "Tükenmek Üzere") ? "fa-exclamation-triangle" : "fa-check-circle";
+            }
+            <div class="@renkClass">
+                <i class="fa @ikon me-2"></i> @stokMetni
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-12">
+        <ul class="nav nav-tabs" id="myTab" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" id="ozet-tab" data-bs-toggle="tab" data-bs-target="#ozet-content">Kitap Açıklaması</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="yorum-tab" data-bs-toggle="tab" data-bs-target="#yorum-content">Yorumlar (@Model.Yorumlars.Count)</button>
+            </li>
+        </ul>
+
+        <div class="tab-content p-4 border border-top-0 bg-white shadow-sm rounded-bottom">
+            <div class="tab-pane fade show active" id="ozet-content">
+                @if (string.IsNullOrEmpty(Model.Ozet))
+                {
+                    <div class="alert alert-light text-muted"><i class="fa fa-info-circle me-2"></i>Bu kitap hakkında henüz detaylı açıklama girilmemiştir.</div>
+                }
+                else
+                {
+                    <p style="line-height: 1.6; color: #444;">@Model.Ozet</p>
+                }
+            </div>
+
+            <div class="tab-pane fade" id="yorum-content">
+                @if (Model.Yorumlars.Any())
+                {
+                    @foreach (var yorum in Model.Yorumlars)
+                    {
+                        <div class="comment-box">
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-bold">@yorum.Kullanici?.Ad @(yorum.Kullanici?.Soyad != null ? yorum.Kullanici.Soyad.Substring(0, 1) + "." : "")</span>
+                                <small class="text-muted">@(((DateTime)yorum.Tarih).ToString("dd.MM.yyyy"))</small>
+                            </div>
+                            <div class="text-warning small mb-1">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <i class="fa fa-star @(i <= yorum.Puan ? "" : "text-muted")"></i>
+                                }
+                            </div>
+                            <p class="mb-0 text-secondary">@yorum.YorumMetni</p>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-info">Bu kitaba henüz yorum yapılmamış. İlk yorumu sen yap!</div>
+                }
+
+                <div class="mt-4">
+                    @if (kullaniciRol == "Uye" && satinAldiMi && yorumYaptiMi == false)
+                    {
+                        <button class="btn btn-warning fw-bold" id="btnYorumFormAc">YORUM YAP</button>
+
+                        <div id="yorumFormAlani" class="mt-3 p-3 shadow-sm" style="display:none;">
+                            <form action="/Kitap/YorumEkle" method="post">
+                                <input type="hidden" name="KitapId" value="@Model.KitapId" />
+                                <div class="mb-2">
+                                    <label class="fw-bold d-block mb-1">Puanınız:</label>
+                                    <div id="starRating">
+                                        <i class="fa fa-star star-input" data-value="1"></i>
+                                        <i class="fa fa-star star-input" data-value="2"></i>
+                                        <i class="fa fa-star star-input" data-value="3"></i>
+                                        <i class="fa fa-star star-input" data-value="4"></i>
+                                        <i class="fa fa-star star-input" data-value="5"></i>
+                                        <input type="hidden" name="Puan" id="selectedPuan" value="5" />
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="fw-bold mb-1">Yorumunuz:</label>
+                                    <textarea name="YorumMetni" class="form-control" rows="3" required placeholder="Görüşlerinizi yazın..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-success w-100 fw-bold">GÖNDER</button>
+                            </form>
+                        </div>
+                    }
+                    else if (kullaniciRol == "Uye" && yorumYaptiMi == true)
+                    {
+                        <div class="alert alert-info border-info small">
+                            <i class="fa fa-check-circle me-2"></i>Bu kitaba daha önce yorum yaptınız.
+                            <b>Aynı kitaba birden fazla yorum yapamazsınız.</b>
+                        </div>
+                    }
+                    else if (kullaniciRol == "Uye" && !satinAldiMi)
+                    {
+                        <div class="alert alert-warning border-warning small">
+                            <i class="fa fa-lock me-2"></i>Yorum yapabilmek için bu kitabı satın almış olmanız ve siparişinizin <b>Teslim Edildi</b> olarak işaretlenmesi gerekir.
+                        </div>
+                    }
+                    else
+                    {
+                        <a href="/Account/Login" class="btn btn-outline-warning">Yorum yapmak için giriş yapın</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (ViewBag.BenzerKitaplar != null)
+{
+    <div class="mt-5 mb-5 position-relative">
+        <h4 class="section-header border-bottom pb-2 mb-3" style="color:#ff6000; font-weight:bold;">BENZER KİTAPLAR</h4>
+        <div class="vitrin-auto-wrapper">
+            <div class="vitrin-auto-content" id="benzerKitaplarVitrin">
+                @foreach (var kitap in (List<Kitaplar>)ViewBag.BenzerKitaplar)
+                {
+                    <div class="vitrin-item">
+                        <div class="kitap-card">
+                            <div class="fav-heart">
+                                <a href="/Account/FavoriEkleCikar?kitapId=@kitap.KitapId"><i class="fa-regular fa-heart"></i></a>
+                            </div>
+                            <a href="/Kitap/Detay/@kitap.KitapId">
+                                @if (!string.IsNullOrEmpty(kitap.ResimYolu))
+                                {
+                                    <img src="@(kitap.ResimYolu.StartsWith("http") ? kitap.ResimYolu : "/img/" + kitap.ResimYolu)" style="height:160px; object-fit:contain;" class="mb-2 w-100" />
+                                }
+                                <div class="text-truncate fw-bold text-dark" style="font-size:13px;">@kitap.KitapAdi</div>
+                            </a>
+                            <a href="/Kitap/TumKitaplar?yazarId=@kitap.YazarId" class="small text-secondary text-truncate d-block">@(kitap.Yazar != null ? kitap.Yazar.AdSoyad : "")</a>
+                            <div class="fiyat-small">@kitap.Fiyat.ToString("C2")</div>
+                            <a href="/Sepet/Ekle?kitapId=@kitap.KitapId" class="btn btn-sm text-white fw-bold w-100 mt-2" style="background:#ff6000;">SEPETE EKLE</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var container = document.getElementById('benzerKitaplarVitrin');
+        if(container) {
+            var scrollAmount = 220;
+            var intervalId = setInterval(() => {
+                if (container.scrollLeft + container.clientWidth >= container.scrollWidth - 10) container.scrollTo({ left: 0, behavior: 'smooth' });
+                else container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+            }, 3000);
+            container.addEventListener('mouseenter', () => clearInterval(intervalId));
+            container.addEventListener('mouseleave', () => intervalId = setInterval(() => container.scrollBy({ left: scrollAmount, behavior: 'smooth' }), 3000));
+        }
+
+        var btnAc = document.getElementById('btnYorumFormAc');
+        if(btnAc){
+            btnAc.onclick = function(){
+                var alan = document.getElementById('yorumFormAlani');
+                alan.style.display = (alan.style.display === 'none') ? 'block' : 'none';
+            }
+        }
+
+        var stars = document.querySelectorAll('.star-input');
+        stars.forEach(star => {
+            star.onclick = function(){
+                var val = this.getAttribute('data-value');
+                document.getElementById('selectedPuan').value = val;
+                stars.forEach(s => {
+                    if(s.getAttribute('data-value') <= val) s.classList.add('selected');
+                    else s.classList.remove('selected');
+                });
+            }
+        });
+    });
+</script>

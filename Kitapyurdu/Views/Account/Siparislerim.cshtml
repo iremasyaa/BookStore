@@ -1,0 +1,112 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * SİPARİŞ GEÇMİŞİ ARAYÜZÜ - MÜŞTERİ HAFIZASI VE DURUM GÖRSELLEŞTİRME
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüzü, müşterinin siparişlerinin akıbetini en hızlı şekilde öğrenmesi için "Dashboard" mantığında tasarladım.
+ * Kodun içindeki 'Visual Status Coding' (Görsel Durum Kodlaması) stratejisi şudur:
+
+ * * * 1. RENK PSİKOLOJİSİ İLE DURUM YÖNETİMİ:
+ * Metinleri okumak zaman alır, renkleri algılamak ise milisaniyeler sürer.
+ * - Sarı (Warning): Hazırlanıyor -> "Beklemede, işlem sürüyor."
+ * - Mavi (Primary): Kargoda -> "Hareket var, heyecanlı süreç."
+ * - Yeşil (Success): Teslim Edildi -> "Sorunsuz tamamlandı."
+ * - Kırmızı (Danger): İptal -> "Bir sorun oluştu."
+ * Bu sayede kullanıcı listeye bakar bakmaz siparişin durumunu anlar.
+
+ * * * 2. BİLGİ YOĞUNLUĞU (INFORMATION DENSITY):
+ * Dikkat ederseniz Kargo Firması için ayrı bir sütun açmadım. Sadece ürün "Kargoda" ise, durum sütununun 
+ * altına küçük bir not olarak ekledim. Bu, tablonun genişliğini korur ve gereksiz boşlukları (Whitespace) önler.
+
+ * * * 3. YÖNLENDİRME (CTA - CALL TO ACTION):
+ * Liste boşsa (Model.Any() false ise) sadece "Sipariş yok" deyip bırakmadım; "Alışverişe Başla" butonu koydum.
+ * Boş sayfalar çıkmaz sokak olmamalı, müşteriyi tekrar ana sayfaya döndüren kavşaklar olmalıdır.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.Siparisler>
+@{
+    ViewData["Title"] = "Siparişlerim";
+}
+
+<div class="container mt-4">
+    <div class="section-header border-bottom pb-2 mb-4">
+        <h4 style="color:#ff6000; font-weight:bold;"><i class="fa-solid fa-box-open me-2"></i> SİPARİŞLERİM</h4>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-light border text-center py-5">
+            <i class="fa-solid fa-cart-shopping fa-3x mb-3 text-muted"></i>
+            <p class="text-muted">Henüz hiç siparişiniz bulunmuyor.</p>
+            <a href="/Home/Index" class="btn btn-orange text-white fw-bold" style="background:#ff6000;">ALIŞVERİŞE BAŞLA</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive bg-white shadow-sm rounded">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">SİPARİŞ NO</th>
+                        <th>TARİH</th>
+                        <th>TOPLAM TUTAR</th>
+                        <th>DURUM</th>
+                        <th class="text-end pe-4">İŞLEM</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-bold text-dark">#@s.SiparisId</td>
+                            <td class="text-muted">@s.Tarih?.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="fw-bold">
+                                @s.SiparisDetaylaris.Sum(x => x.Adet * x.BirimFiyat).ToString("C2")
+                            </td>
+                            <td>
+                                @if (s.Durum == "Hazırlanıyor" || s.Durum == "Sipariş Alındı")
+                                {
+                                    <span class="badge rounded-pill bg-warning text-dark"><i class="fa-solid fa-gear fa-spin me-1"></i> @s.Durum</span>
+                                }
+                                // Kargo ve Dağıtım durumlarını kapsar
+                                else if (s.Durum == "Kargoda" || s.Durum == "Kargoya Verildi" || s.Durum == "Dağıtıma Çıktı")
+                                {
+                                    string renk = "bg-primary";
+                                    string ikon = "fa-truck";
+
+                                    if (s.Durum == "Dağıtıma Çıktı") { renk = "bg-info text-white"; ikon = "fa-motorcycle"; }
+
+                                    <div class="d-flex flex-column align-items-start">
+                                        <span class="badge rounded-pill @renk text-white mb-1"><i class="fa-solid @ikon me-1"></i> @s.Durum</span>
+
+                                        @* Eğer kargo firması tanımlıysa ismini yazdır *@
+                                        @if (s.Kargo != null)
+                                        {
+                                            <small class="text-muted" style="font-size:0.75rem;">
+                                                <i class="fa-solid fa-shipping-fast text-secondary me-1"></i>@s.Kargo.FirmaAdi
+                                            </small>
+                                        }
+                                    </div>
+                                }
+                                else if (s.Durum == "Teslim Edildi" || s.Durum == "Tamamlandı")
+                                {
+                                    <span class="badge rounded-pill bg-success text-white"><i class="fa-solid fa-check me-1"></i> @s.Durum</span>
+                                }
+                                else if (s.Durum == "İptal Edildi" || s.Durum == "İptal")
+                                {
+                                    <span class="badge rounded-pill bg-danger text-white"><i class="fa-solid fa-times me-1"></i> @s.Durum</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary text-white">@s.Durum</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="/Account/SiparisDetay/@s.SiparisId" class="btn btn-sm btn-outline-secondary">Detayları Gör</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

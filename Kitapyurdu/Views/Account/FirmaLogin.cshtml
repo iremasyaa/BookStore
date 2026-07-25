@@ -1,0 +1,116 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * TEDARİKÇİ (FİRMA) GİRİŞ ARAYÜZÜ - KURUMSAL KİMLİK VE AYRIŞTIRMA
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüzü, yönetici panelinden (Admin) tamamen farklı bir psikoloji ile tasarladım.
+ * Burası bizim değil, iş ortaklarımızın (Kargo firmaları, Yayınevleri) giriş kapısıdır.
+ * * Tasarımın arkasındaki mimari kararlar şunlardır:
+
+ * * * 1. GÖRSEL AYRIŞTIRMA (B2B vs B2C):
+ * Admin panelinde "Karanlık Mod" (Dark) kullanırken, burada "Aydınlık" (Light) ve temiz bir tasarım seçtim.
+ * Bunun amacı, kullanıcının hangi panele girdiğini bilinçaltında anında ayırt etmesini sağlamaktır.
+
+ * * * 2. GÜVEN RENGİ (MAVİ PSİKOLOJİSİ):
+ * Renk paletinde Lacivert (#0d2c4e) ve Cam Göbeği (#0dcaf0) kullandım. Renk teorisinde mavi "Güven" ve 
+ * "Kurumsallık" anlamına gelir. İş ortaklarımıza "Burası profesyonel bir ticaret portalıdır" mesajı veriyorum.
+
+ * * * 3. HİYERARŞİ:
+ * İkon olarak 'Briefcase' (Çanta) kullanarak, buranın bir yönetim kokpiti değil, bir iş takip alanı 
+ * olduğunu simgeledim.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <title>Firma Girişi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f0f2f5;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .login-card {
+            background-color: #fff;
+            width: 400px;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border-top: 5px solid #0dcaf0;
+        }
+
+        .form-control {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            color: #333;
+            padding: 12px;
+        }
+
+            .form-control:focus {
+                background-color: #fff;
+                border-color: #0dcaf0;
+                box-shadow: 0 0 0 3px rgba(13, 202, 240, 0.1);
+            }
+
+        .btn-firma {
+            background-color: #0d2c4e;
+            color: white;
+            font-weight: bold;
+            border: none;
+            transition: 0.3s;
+        }
+
+            .btn-firma:hover {
+                background-color: #0b233f;
+            }
+
+        .text-mavi {
+            color: #0d2c4e;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card text-center">
+        <div class="mb-4">
+            <span class="bg-light p-3 rounded-circle d-inline-block">
+                <i class="fa fa-briefcase fa-2x text-info"></i>
+            </span>
+        </div>
+        <h4 class="text-mavi fw-bold mb-1">Tedarikçi Portalı</h4>
+        <p class="text-muted small mb-4">Mağaza yönetimi için giriş yapın.</p>
+
+        <form action="/Account/Login" method="post">
+            <div class="mb-3 text-start">
+                <label class="text-muted small fw-bold ms-1">E-Posta Adresi</label>
+                <input type="email" name="email" class="form-control rounded-3" placeholder="firma@ornek.com" required>
+            </div>
+            <div class="mb-4 text-start">
+                <label class="text-muted small fw-bold ms-1">Parola</label>
+                <input type="password" name="sifre" class="form-control rounded-3" placeholder="******" required>
+            </div>
+
+            <button type="submit" class="btn btn-firma w-100 py-2 rounded-3 mb-3">GİRİŞ YAP</button>
+
+            @if (ViewBag.Hata != null)
+            {
+                <div class="alert alert-warning py-2 small border-0 bg-warning bg-opacity-10 text-dark">
+                    <i class="fa fa-exclamation-triangle me-1"></i> @ViewBag.Hata
+                </div>
+            }
+
+            <div class="mt-4 small">
+                <a href="/Home/Index" class="text-decoration-none text-muted"><i class="fa fa-home me-1"></i>Ana Sayfaya Dön</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

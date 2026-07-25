@@ -1,0 +1,152 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * ÜYE YÖNETİM ARAYÜZÜ - ERİŞİM KONTROLÜ VE VERİ GİZLİLİĞİ
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüz, sadece bir kişi listesi değil, sistemin güvenlik hiyerarşisinin görselleştirilmiş halidir.
+ * Tasarımda şu güvenlik ve UX prensiplerini uyguladım:
+ *
+ * 1. ROL BAZLI GÖRSEL AYRIŞTIRMA:
+ * Listede herkes eşittir ama yetkileri farklıdır. Yöneticileri (Admin) "Kırmızı", Tedarikçileri "Mavi" 
+ * ve Standart Üyeleri "Turkuaz" ile kodladım. Bu, yöneticinin listeye bakar bakmaz kimin yetkili olduğunu 
+ * algılamasını sağlar.
+ *
+ * 2. GÖRSEL GÜRÜLTÜ YÖNETİMİ:
+ * Bir üyenin adresi, telefon numarası veya kayıt tarihi tabloda çok yer kaplar. 
+ * Bu "kalabalık" verileri (Visual Noise) ana tablodan çıkarıp, sadece ihtiyaç duyulduğunda açılan 
+ * bir "Modal Pencere" içine gizledim. Böylece tablo sade ve taranabilir kaldı.
+ *
+ * 3. HIZLI ERİŞİM VE İŞLEM:
+ * "Üye Ekle" formunu sağ tarafa sabitleyerek, uzun listelerde aşağı inilse bile formun 
+ * her zaman el altında olmasını sağladım.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model List<Kitapyurdu.Models.Kullanicilar>
+@{
+    Layout = "~/Views/Shared/AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        @* SOL TARAF: ÜYE LİSTESİ *@
+        <div class="col-md-9">
+            <h2 class="text-white mb-4"><i class="fa fa-users text-turuncu me-2"></i> Üye Yönetimi</h2>
+            <div class="table-responsive bg-dark p-3 rounded border border-secondary shadow">
+                <table class="table table-dark table-hover align-middle">
+                    <thead class="text-turuncu border-bottom border-turuncu">
+                        <tr>
+                            <th>Ad Soyad</th>
+                            <th>Email / Tel</th>
+                            <th>Rol</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-white-50">
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-white fw-bold">@item.Ad @item.Soyad</td>
+                                <td>
+                                    <div>@item.Email</div>
+                                    <small>@item.Telefon</small>
+                                </td>
+                                <td>
+                                    <span class="badge @(item.Rol == "Admin" ? "bg-danger" : (item.Rol == "Firma" ? "bg-info" : "bg-primary"))">
+                                        @item.Rol
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        @* DETAY MODALINI TETİKLEYEN SARI OK (GÖZ İKONU) *@
+                                        <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#uyeModal-@item.KullaniciId" title="Detayları Gör">
+                                            <i class="fa fa-eye"></i>
+                                        </button>
+
+                                        @* SİL / ENGELLE BUTONU *@
+                                        <a href="/Admin/UyeSil/@item.KullaniciId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bu üyeyi silmek istediğinize emin misiniz?')" title="Üyeyi Sil">
+                                            <i class="fa fa-ban"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            @* ÜYE DETAY MODALI (Döngü İçinde) *@
+                            <div class="modal fade" id="uyeModal-@item.KullaniciId" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content bg-dark text-white border-turuncu text-center">
+                                        <div class="modal-body p-4">
+                                            <i class="fa fa-user-circle fa-4x text-turuncu mb-3"></i>
+                                            <h4 class="mb-0 text-white">@item.Ad @item.Soyad</h4>
+                                            <span class="badge bg-info mt-1 mb-3">@item.Rol Hesabı</span>
+
+                                            <div class="text-start border-top border-secondary pt-3 mt-3">
+                                                <p class="mb-2"><strong class="text-turuncu"><i class="fa fa-envelope me-2"></i>E-Posta:</strong> @item.Email</p>
+                                                <p class="mb-2"><strong class="text-turuncu"><i class="fa fa-phone me-2"></i>Telefon:</strong> @(string.IsNullOrEmpty(item.Telefon) ? "Belirtilmemiş" : item.Telefon)</p>
+                                                <p class="mb-2"><strong class="text-turuncu"><i class="fa fa-map-marker-alt me-2"></i>Adres:</strong> @(string.IsNullOrEmpty(item.Adres) ? "Adres girilmemiş" : item.Adres)</p>
+                                                <p class="mb-0"><strong class="text-turuncu"><i class="fa fa-calendar me-2"></i>Kayıt Tarihi:</strong> @item.KayitTarihi?.ToString("dd.MM.yyyy")</p>
+                                            </div>
+
+                                            <button type="button" class="btn btn-warning w-100 mt-4 fw-bold" data-bs-dismiss="modal">KAPAT</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @* SAĞ TARAF: ÜYE EKLEME FORMU *@
+        <div class="col-md-3">
+            <h2 class="text-white mb-4">Üye Ekle</h2>
+            <div class="card bg-dark border-turuncu text-white p-3 shadow sticky-top" style="top:20px;">
+                <form action="/Admin/UyeEkle" method="post">
+                    <div class="mb-2">
+                        <label class="text-turuncu small">Ad</label>
+                        <input type="text" name="Ad" class="form-control form-control-sm bg-secondary border-0 text-white" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="text-turuncu small">Soyad</label>
+                        <input type="text" name="Soyad" class="form-control form-control-sm bg-secondary border-0 text-white" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="text-turuncu small">E-Posta</label>
+                        <input type="email" name="Email" class="form-control form-control-sm bg-secondary border-0 text-white" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="text-turuncu small">Şifre</label>
+                        <input type="password" name="Sifre" class="form-control form-control-sm bg-secondary border-0 text-white" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-turuncu small">Rol</label>
+                        <select name="Rol" class="form-select form-select-sm bg-secondary border-0 text-white">
+                            <option value="Uye">Müşteri (Uye)</option>
+                            <option value="Admin">Yönetici (Admin)</option>
+                            <option value="Firma">Tedarikçi (Firma)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100 fw-bold shadow">ÜYEYİ KAYDET</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .text-turuncu {
+        color: #ff6000 !important;
+    }
+
+    .border-turuncu {
+        border: 1px solid #ff6000 !important;
+    }
+
+    .modal-content {
+        border-radius: 15px;
+    }
+
+    .btn-outline-warning:hover {
+        background-color: #ff6000;
+        color: white;
+    }
+</style>

@@ -1,0 +1,137 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * FİRMA OPERASYON MERKEZİ (DASHBOARD) - LOJİSTİK VE HAREKET
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüz, Tedarikçi (Firma) yetkilisinin sabah işe başladığında açacağı ilk ekrandır.
+ * Admin panelinden farklı olarak, buradaki odak noktası "İstatistik" değil "Operasyon"dur.
+ * Tasarımın arkasındaki mühendislik kararları şunlardır:
+ *
+ * 1. STOK/SİPARİŞ ÇATIŞMA ANALİZİ (CONFLICT DETECTION):
+ * Tablo satırlarına dikkat edin: `bool stokSorunu = stok < siparisAdet;` mantığı ile
+ * veritabanı seviyesindeki bir sorunu (Yetersiz Stok) görsel bir uyarıya dönüştürdüm.
+ * Eğer stok yetersizse, satırda kırmızı "Stok Yetersiz!" uyarısı çıkar. Bu, sevkiyat hatalarını kaynağında önler.
+ *
+ * 2. REFLECTION İLE DİNAMİK VERİ (DYNAMIC BINDING):
+ * Kodun içinde göreceğiniz `GetType().GetProperty` kullanımı kritik bir tekniktir.
+ * Raporlama sorguları genellikle karmaşık ve "Anonim Tip" (Anonymous Type) döner.
+ * Her rapor için ayrı ViewModel yazmak yerine, C#'ın Reflection yeteneğini kullanarak veriyi dinamik okudum.
+ *
+ * 3. İŞ YÜKÜ GÖRSELLEŞTİRME:
+ * "Bekleyen Sipariş" kartı sarı renklidir (Warning). Eğer sipariş yoksa yeşil bir "Hazır" mesajı çıkar.
+ * Bu, personelin o anki stres seviyesini ve iş yoğunluğunu renklerle yönetmesini sağlar.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@{
+    Layout = "~/Views/Shared/FirmaLayout.cshtml";
+}
+
+<h3 class="fw-bold text-secondary mb-4">Firma Operasyon Merkezi</h3>
+
+@* ÜST İSTATİSTİK KARTLARI *@
+<div class="row mb-4">
+    @* 1. KART: TOPLAM CİRO *@
+    <div class="col-md-4">
+        <div class="card card-stats border-start border-5 border-success p-3 h-100 shadow-sm bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted text-uppercase small">Toplam Ciro</h6>
+                    <h3 class="text-success fw-bold mb-0">@Convert.ToDecimal(ViewBag.ToplamCiro).ToString("C2")</h3>
+                </div>
+                <i class="fa fa-coins fa-2x text-success opacity-25"></i>
+            </div>
+        </div>
+    </div>
+
+    @* 2. KART: BEKLEYEN SİPARİŞ *@
+    <div class="col-md-4">
+        <div class="card card-stats border-start border-5 border-warning p-3 h-100 shadow-sm bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted text-uppercase small">Bekleyen Sipariş</h6>
+                    <h3 class="text-warning fw-bold mb-0">@ViewBag.BekleyenSiparis <span class="fs-6 text-muted">Adet</span></h3>
+
+                    @* SADECE SİPARİŞ YOKSA 'HAZIR' MESAJI VERİR, VARSA BOŞ GEÇER *@
+                    @if (ViewBag.BekleyenSiparis == 0)
+                    {
+                        <small class="text-success fw-bold" style="font-size:11px">Tüm siparişler hazır.</small>
+                    }
+                </div>
+                <i class="fa fa-truck-loading fa-2x text-warning opacity-25"></i>
+            </div>
+        </div>
+    </div>
+
+    @* 3. KART: TOPLAM STOK *@
+    <div class="col-md-4">
+        <div class="card card-stats border-start border-5 border-primary p-3 h-100 shadow-sm bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted text-uppercase small">Toplam Stok</h6>
+                    <h3 class="text-primary fw-bold mb-0">@ViewBag.ToplamStok <span class="fs-6 text-muted">Adet</span></h3>
+                    <small class="text-muted">@ViewBag.KitapCesidi Çeşit Kitap</small>
+                </div>
+                <i class="fa fa-boxes fa-2x text-primary opacity-25"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* PAKETLEME LİSTESİ TABLOSU *@
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white border-bottom py-3">
+                <h5 class="mb-0 text-secondary fw-bold"><i class="fa fa-box-open me-2 text-warning"></i>Paketleme Listesi</h5>
+                <small class="text-muted">Hazırlanması gereken sipariş içeriği</small>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Kitap Adı</th>
+                            <th class="text-center">Paketlenecek (Adet)</th>
+                            <th class="text-center">Raftaki Stok</th>
+                            <th class="text-end pe-4">Sipariş Durumu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in ViewBag.PaketlenecekListe)
+                        {
+                            var kitapAdi = item.GetType().GetProperty("KitapAdi").GetValue(item, null);
+                            var siparisAdet = (int)item.GetType().GetProperty("PaketlenecekAdet").GetValue(item, null);
+                            var stok = (int)item.GetType().GetProperty("MevcutStok").GetValue(item, null);
+                            var durum = item.GetType().GetProperty("SonDurum").GetValue(item, null);
+                            bool stokSorunu = stok < siparisAdet;
+
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark">@kitapAdi</td>
+                                <td class="text-center">
+                                    <span class="badge bg-warning text-dark fs-6 shadow-sm">@siparisAdet Adet</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="fw-bold @(stokSorunu ? "text-danger" : "text-success")">@stok Adet</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <span class="badge bg-secondary">@durum</span>
+                                    @if (stokSorunu)
+                                    {
+                                        <span class="badge bg-danger ms-1">Stok Yetersiz!</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (Enumerable.Count(ViewBag.PaketlenecekListe) == 0)
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">
+                                    <i class="fa fa-check-circle fa-3x text-success mb-3 opacity-50"></i>
+                                    <p> Bekleyen siparişiniz yok.</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

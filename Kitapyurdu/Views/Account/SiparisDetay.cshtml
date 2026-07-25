@@ -1,0 +1,156 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * SİPARİŞ DETAY ARAYÜZÜ - ŞEFFAFLIK VE MATEMATİKSEL SAĞLAMA
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu arayüzü, müşterinin "Ne aldım, kaça aldım, nereye gidiyor?" sorularına tek bakışta cevap verebilmesi için tasarladım.
+ * Buradaki kritik mühendislik müdahalelerim şunlardır:
+
+ * * * 1. FİYAT DOĞRULAMA ALGORİTMASI (RE-CALCULATION):
+ * Kodun başında göreceğiniz üzere, veritabanındaki 'ToplamTutar' sütununa körü körüne güvenmek yerine, 
+ * View katmanında satır bazlı yeniden hesaplama (Sum) yaptım. Bu, olası veritabanı tutarsızlıklarını 
+ * veya kuruş yuvarlama hatalarını müşteriye yansıtmamak için aldığım bir "Çifte Doğrulama" önlemidir.
+
+ * * * 2. FATURA MİMARİSİ (VISUAL HIERARCHY):
+ * Sayfayı 8'e 4 (Col-8 / Col-4) böldüm. Sol taraf "Operasyonel Detayları" (Adres, Ürünler),
+ * sağ taraf ise "Finansal Özeti" tutar. Bu yapı, insanların fiziksel fatura okuma alışkanlığına birebir uygundur.
+
+ * * * 3. DEFANSİF GÖRSEL YÖNETİMİ:
+ * Kitap resmi silinmiş veya yüklenmemiş olsa bile sayfa bozulmaz; gri bir kutu içinde ikon çıkar. 
+ * Hata toleranslı (Fault-Tolerant) ön yüz tasarımı budur.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@model Kitapyurdu.Models.Siparisler
+
+@{
+    ViewData["Title"] = "Sipariş Detayı";
+    decimal gercekToplam = 0;
+    if (Model.SiparisDetaylaris != null)
+    {
+        gercekToplam = Model.SiparisDetaylaris.Sum(x => x.BirimFiyat * x.Adet);
+    }
+}
+
+<div class="container mt-5 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 style="color:#ff6000; font-weight:bold;">Sipariş #@Model.SiparisId</h2>
+            <span class="text-muted small">@Model.Tarih?.ToString("dd MMMM yyyy HH:mm")</span>
+        </div>
+        <a href="/Account/Siparislerim" class="btn btn-outline-dark">
+            <i class="fa fa-arrow-left"></i> Listeye Dön
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-header bg-light fw-bold">Teslimat ve Ödeme Bilgileri</div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <h6 class="text-muted small text-uppercase">Teslimat Adresi</h6>
+                            <p class="mb-0">
+                                <i class="fa fa-map-marker-alt text-danger me-2"></i>
+                                @(string.IsNullOrEmpty(Model.TeslimatAdresi) ? "Adres bilgisi yok" : Model.TeslimatAdresi)
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted small text-uppercase">Kargo & Ödeme</h6>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fa fa-truck text-primary me-2"></i>
+                                    <strong>Kargo:</strong>
+                                    @(Model.Kargo != null ? Model.Kargo.FirmaAdi : "Belirtilmemiş")
+                                </li>
+                                <li>
+                                    <i class="fa fa-credit-card text-success me-2"></i>
+                                    <strong>Ödeme:</strong>
+                                    @(string.IsNullOrEmpty(Model.OdemeTipi) ? "Kredi Kartı" : Model.OdemeTipi)
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-bold py-3">Sipariş İçeriği</div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 50%">Ürün</th>
+                                <th class="text-center">Birim Fiyat</th>
+                                <th class="text-center">Adet</th>
+                                <th class="text-end pe-4">Tutar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.SiparisDetaylaris != null)
+                            {
+                                foreach (var detay in Model.SiparisDetaylaris)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center p-2">
+                                                @if (detay.Kitap != null && !string.IsNullOrEmpty(detay.Kitap.ResimYolu))
+                                                {
+                                                    <img src="/img/@detay.Kitap.ResimYolu" style="width:50px; height:75px; object-fit:cover; border-radius:4px; border:1px solid #eee;" />
+                                                }
+                                                else
+                                                {
+                                                    <div style="width:50px; height:75px; background:#f0f0f0; display:flex; align-items:center; justify-content:center; border-radius:4px;">
+                                                        <i class="fa fa-book text-muted"></i>
+                                                    </div>
+                                                }
+                                                <div class="ms-3">
+                                                    <h6 class="mb-0 text-dark fw-bold">@detay.Kitap?.KitapAdi</h6>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center">@detay.BirimFiyat.ToString("N2") ₺</td>
+                                        <td class="text-center">@detay.Adet</td>
+                                        <td class="text-end pe-4 fw-bold">@((detay.BirimFiyat * detay.Adet).ToString("N2")) ₺</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h5 class="card-title fw-bold mb-4">Sipariş Özeti</h5>
+
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Ara Toplam</span>
+                        <span>@gercekToplam.ToString("N2") ₺</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Kargo</span>
+                        <span class="text-success">Bedava</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="h6 fw-bold mb-0">Genel Toplam</span>
+                        <span class="h4 fw-bold text-orange mb-0" style="color:#ff6000;">@gercekToplam.ToString("N2") ₺</span>
+                    </div>
+
+                    <div class="mt-4">
+                        <div class="alert alert-success d-flex align-items-center" role="alert">
+                            <i class="fa fa-check-circle fa-2x me-3"></i>
+                            <div>
+                                <strong>Sipariş Tamamlandı</strong>
+                                <div class="small">Siparişiniz başarıyla alındı.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

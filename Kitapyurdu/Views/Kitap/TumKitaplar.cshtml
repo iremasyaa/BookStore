@@ -1,0 +1,328 @@
+﻿@* * -----------------------------------------------------------------------------------------------------------------
+ * KİTAP LİSTELEME VE FİLTRELEME ARAYÜZÜ - FASETLİ ARAMA (FACETED SEARCH)
+ * -----------------------------------------------------------------------------------------------------------------
+ * Bu sayfa, kullanıcının binlerce kitap arasından istediğini bulmasını sağlayan arama motorudur.
+ * Tasarımın arkasındaki teknik strateji şudur:
+ *
+ * 1. GET METODU VE URL PARAMETRELERİ:
+ * Filtreleme formu `method="get"` kullanır. Bu sayede yapılan her filtreleme URL'e yansır 
+ * (Örn: ?kategoriId=5&siralama=fiyat_artan). Bu, kullanıcının arama sonucunu arkadaşına 
+ * link olarak atabilmesini (Shareability) ve tarayıcı geçmişini (Back Button) kullanabilmesini sağlar.
+ *
+ * 2. DURUM KORUMA (STATE PRESERVATION):
+ * Kullanıcı "Roman" kategorisini seçip "Filtrele" dediğinde sayfa yenilenir. 
+ * Kodun içindeki `selected` ve `value="@ViewBag..."` kontrolleri, sayfa yenilense bile 
+ * kullanıcının seçimlerini dropdown'larda seçili tutar. Aksi halde kullanıcı her seferinde filtreleri baştan seçmek zorunda kalırdı.
+ *
+ * 3. HİYERARŞİK FİLTRE TASARIMI:
+ * Sol panel (Sidebar) sabit, sağ panel (Grid) değişkendir. Mobilde ise filtreler dikey olarak
+ * akışa katılır. Bu "Responsive Grid" yapısı, her cihazda tutarlı deneyim sunar.
+ * -----------------------------------------------------------------------------------------------------------------
+ *@
+
+@using Kitapyurdu.Models
+@model List<Kitaplar>
+
+@{
+    ViewData["Title"] = ViewBag.FiltreBaslik ?? "Tüm Kitaplar";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    List<Kategoriler> kategoriler = ViewBag.Kategoriler as List<Kategoriler> ?? new List<Kategoriler>();
+    List<Yazarlar> yazarlar = ViewBag.Yazarlar as List<Yazarlar> ?? new List<Yazarlar>();
+    List<Yayinevleri> yayinevleri = ViewBag.Yayinevleri as List<Yayinevleri> ?? new List<Yayinevleri>();
+    var favoriListesi = ViewBag.FavoriListesi as List<int> ?? new List<int>();
+}
+
+@functions {
+    public string LinkUret(string key, string value)
+    {
+        var query = Context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString());
+        if (query.ContainsKey(key) && query[key] == value) { query.Remove(key); }
+        else { query[key] = value; }
+        var qBuilder = new System.Text.StringBuilder("?");
+        foreach (var item in query) { qBuilder.Append($"{item.Key}={item.Value}&"); }
+        return qBuilder.ToString().TrimEnd('&');
+    }
+}
+
+<style>
+    :root {
+        --primary-orange: #ff6000;
+        --hover-orange: #e65c00;
+    }
+
+    .text-orange {
+        color: var(--primary-orange) !important;
+    }
+
+    .btn-orange {
+        background-color: var(--primary-orange);
+        color: white;
+        border: 1px solid var(--primary-orange);
+        font-weight: bold;
+        transition: 0.3s;
+    }
+
+        .btn-orange:hover {
+            background-color: var(--hover-orange);
+            color: white;
+            transform: translateY(-1px);
+        }
+
+    .filter-sidebar {
+        background-color: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 5px;
+        padding: 15px;
+    }
+
+    .filter-group {
+        margin-bottom: 20px;
+        border-bottom: 1px solid #f1f1f1;
+        padding-bottom: 15px;
+    }
+
+    .filter-title {
+        font-weight: 700;
+        font-size: 14px;
+        color: #333;
+        margin-bottom: 10px;
+        display: block;
+    }
+
+    .filter-search {
+        width: 100%;
+        padding: 6px 10px;
+        border: 1px solid #ddd;
+        border-radius: 3px;
+        font-size: 12px;
+        margin-bottom: 8px;
+        background-color: #f9f9f9;
+    }
+
+    .filter-list {
+        max-height: 180px;
+        overflow-y: auto;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+        .filter-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .filter-list::-webkit-scrollbar-thumb {
+            background-color: #ddd;
+            border-radius: 4px;
+        }
+
+    .filter-item a {
+        text-decoration: none;
+        color: #555;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        transition: 0.2s;
+    }
+
+        .filter-item a:hover {
+            color: var(--primary-orange);
+        }
+
+    .fake-checkbox {
+        width: 13px;
+        height: 13px;
+        border: 1px solid #ccc;
+        border-radius: 2px;
+        margin-right: 8px;
+        display: inline-block;
+        position: relative;
+        background: white;
+    }
+
+    /* --- GÜNCELLENEN AKTİF FİLTRE STİLLERİ --- */
+    .active-filter {
+        color: var(--primary-orange) !important;
+        font-weight: bold;
+    }
+
+        .active-filter .fake-checkbox {
+            background-color: var(--primary-orange) !important;
+            border-color: var(--primary-orange) !important;
+        }
+
+            .active-filter .fake-checkbox::after {
+                content: '';
+                position: absolute;
+                left: 3px;
+                top: 0px;
+                width: 4px;
+                height: 8px;
+                border: solid white;
+                border-width: 0 2px 2px 0;
+                transform: rotate(45deg);
+            }
+
+    .sort-bar {
+        background-color: #fcfcfc;
+        border: 1px solid #e0e0e0;
+        padding: 10px 15px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+</style>
+
+<div class="container mt-4 mb-5">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb bg-transparent p-0 m-0 small">
+            <li class="breadcrumb-item"><a href="/" class="text-secondary text-decoration-none">Anasayfa</a></li>
+            <li class="breadcrumb-item active text-orange">Kitaplar</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-3 col-md-4">
+            <div class="filter-sidebar shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="filter-title m-0" style="font-size:16px;">FİLTRELER</span>
+                    @if (Context.Request.Query.Count > 0)
+                    {
+                        <a href="/Kitap/TumKitaplar" class="text-danger small text-decoration-none fw-bold"><i class="fa fa-times-circle"></i> Temizle</a>
+                    }
+                </div>
+
+                @* KATEGORİ *@
+                <div class="filter-group">
+                    <span class="filter-title">Kategori</span>
+                    <input type="text" id="araKategori" class="filter-search" placeholder="Kategori Ara..." onkeyup="filtrele('araKategori', 'listeKategori')">
+                    <ul class="filter-list" id="listeKategori">
+                        @foreach (var k in kategoriler)
+                        {
+                            bool isSelected = ViewBag.SeciliKategori?.ToString() == k.KategoriId.ToString();
+                            <li class="filter-item">
+                                <a href="@LinkUret("kategoriId", k.KategoriId.ToString())"
+                                   class="@(isSelected ? "active-filter" : "")"
+                                   onclick="saveScroll()">
+                                    <span class="fake-checkbox"></span> @k.KategoriAdi
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+
+                @* YAZAR *@
+                <div class="filter-group">
+                    <span class="filter-title">Yazar</span>
+                    <input type="text" id="araYazar" class="filter-search" placeholder="Yazar Ara..." onkeyup="filtrele('araYazar', 'listeYazar')">
+                    <ul class="filter-list" id="listeYazar">
+                        @foreach (var y in yazarlar)
+                        {
+                            bool isSelected = ViewBag.SeciliYazar?.ToString() == y.YazarId.ToString();
+                            <li class="filter-item">
+                                <a href="@LinkUret("yazarId", y.YazarId.ToString())"
+                                   class="@(isSelected ? "active-filter" : "")"
+                                   onclick="saveScroll()">
+                                    <span class="fake-checkbox"></span> @y.AdSoyad
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+
+                @* YAYINEVİ *@
+                <div class="filter-group">
+                    <span class="filter-title">Yayınevi</span>
+                    <input type="text" id="araYayinevi" class="filter-search" placeholder="Yayınevi Ara..." onkeyup="filtrele('araYayinevi', 'listeYayinevi')">
+                    <ul class="filter-list" id="listeYayinevi">
+                        @foreach (var yay in yayinevleri)
+                        {
+                            bool isSelected = ViewBag.SeciliYayinevi?.ToString() == yay.YayineviId.ToString();
+                            <li class="filter-item">
+                                <a href="@LinkUret("yayineviId", yay.YayineviId.ToString())"
+                                   class="@(isSelected ? "active-filter" : "")"
+                                   onclick="saveScroll()">
+                                    <span class="fake-checkbox"></span> @yay.YayineviAdi
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-9 col-md-8">
+            <div class="sort-bar shadow-sm">
+                <div>
+                    <h5 class="m-0 fw-bold text-secondary">@(ViewBag.FiltreBaslik ?? "Tüm Kitaplar")</h5>
+                    <small class="text-muted">Toplam <strong>@Model.Count</strong> ürün bulundu. @ViewBag.LimitUyarisi</small>
+                </div>
+                <select class="form-select form-select-sm border-secondary shadow-none" style="width:180px;" onchange="saveScroll(); window.location.href=this.value">
+                    <option value="@LinkUret("siralama", "")">Önerilen Sıralama</option>
+                    <option value="@LinkUret("siralama", "coksatan")" selected="@(ViewBag.SeciliSiralama == "coksatan")">Çok Satanlar</option>
+                    <option value="@LinkUret("siralama", "yeni")" selected="@(ViewBag.SeciliSiralama == "yeni")">Yeni Çıkanlar</option>
+                    <option value="@LinkUret("siralama", "fiyat_artan")" selected="@(ViewBag.SeciliSiralama == "fiyat_artan")">En Düşük Fiyat</option>
+                    <option value="@LinkUret("siralama", "fiyat_azalan")" selected="@(ViewBag.SeciliSiralama == "fiyat_azalan")">En Yüksek Fiyat</option>
+                </select>
+            </div>
+
+            <div class="row row-cols-2 row-cols-lg-4 g-3">
+                @foreach (var item in Model)
+                {
+                    <div class="col">
+                        <div class="card h-100 border-0 shadow-sm" style="border:1px solid #eee;">
+                            <div class="position-relative p-2 text-center" style="height: 200px; overflow: hidden;">
+                                <a href="/Kitap/Detay/@item.KitapId">
+                                    <img src="@(item.ResimYolu?.StartsWith("http") == true ? item.ResimYolu : "/img/" + item.ResimYolu)" class="h-100" style="object-fit:contain; max-width:100%;" onerror="this.src='/img/no-image.png'">
+                                </a>
+                                @{
+                                    bool favorideMi = favoriListesi.Contains(item.KitapId);
+                                }
+                                <div class="position-absolute top-0 end-0 m-2 bg-white rounded-circle p-1 border shadow-sm" style="cursor:pointer; z-index: 10;">
+                                    <a href="/Account/FavoriEkleCikar?kitapId=@item.KitapId" style="color: inherit; text-decoration: none;">
+                                        <i class="@(favorideMi ? "fa-solid fa-heart text-orange" : "fa-regular fa-heart text-secondary")"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="card-body p-2 text-center d-flex flex-column">
+                                <h6 class="card-title fw-bold text-truncate mb-1"><a href="/Kitap/Detay/@item.KitapId" class="text-dark text-decoration-none">@item.KitapAdi</a></h6>
+                                <div class="small text-muted mb-2">@item.Yazar?.AdSoyad</div>
+                                <div class="mt-auto">
+                                    <div class="text-orange fw-bold fs-5 mb-2">@item.Fiyat.ToString("C2")</div>
+                                    <a href="/Sepet/Ekle?kitapId=@item.KitapId" class="btn btn-sm btn-orange w-100">SEPETE EKLE</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filtrele(inputId, listeId) {
+        var filter = document.getElementById(inputId).value.toLocaleUpperCase('tr-TR');
+        var li = document.getElementById(listeId).getElementsByTagName("li");
+        for (var i = 0; i < li.length; i++) {
+            var txtValue = li[i].textContent || li[i].innerText;
+            li[i].style.display = txtValue.toLocaleUpperCase('tr-TR').indexOf(filter) > -1 ? "" : "none";
+        }
+    }
+
+    function saveScroll() {
+        sessionStorage.setItem("kitaplar_scroll", window.scrollY);
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        var scrollPos = sessionStorage.getItem("kitaplar_scroll");
+        if (scrollPos) {
+            window.scrollTo(0, parseInt(scrollPos));
+            sessionStorage.removeItem("kitaplar_scroll");
+        }
+    });
+</script>
